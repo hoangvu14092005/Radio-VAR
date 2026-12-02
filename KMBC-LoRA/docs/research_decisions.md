@@ -1,0 +1,15 @@
+# Quyết định thiết kế V3 và đối chiếu đề xuất V2
+
+Bản V2 ngày 01/12/2026 mô tả watermark zero-bit, tức một phép phát hiện có hoặc không theo khóa. Nó giới hạn kết luận chính ở Infinity-2B cùng kiến trúc, yêu cầu Reader cố định, tối ưu điểm tổng hợp, kiểm định trên ảnh RGB sinh full AR và giữ cycle là ablation. V3 là yêu cầu triển khai ưu tiên. [Dấu vân tay của hai đầu vào](../manifests/research_inputs.json).
+
+| Quyết định | Cách áp dụng |
+|---|---|
+| Chọn scale theo bằng chứng | Stage A xét mọi scale hợp lệ về phương sai, retention và robustness. Stage B chỉ dùng mẫu M1 pilot rời tập test, kiểm tra dịch chuyển theo scale, chất lượng và bỏ từng scale. |
+| Định nghĩa feature | F0 là baseline bắt buộc. F1 raw moment và covariance là hai cấu hình. F2 bỏ cạnh vượt biên. F4 gọi theo cửa sổ chuỗi bit của BitMark. F5 dùng prefix cứng và tắt mặc định. |
+| So sánh Reader | A chiếu trực tiếp. B trực chuẩn hóa bằng QR và tổng hợp từng điểm scalar. Mỗi scale phải đủ chiều thật sau khi loại feature hằng. |
+| Surrogate | Kiểm tra cầu nối soft–hard trên tập riêng và kiểm tra đáp ứng sau các cập nhật LoRA nhỏ trên full AR. Dùng xác suất có CFG trước lọc cho loss, đối chiếu riêng xác suất sau lọc. |
+| Quy trình teacher/student | Baseline M1 dùng no-cycle. M2 train từ ảnh RGB và prompt bằng bit cross-entropy. Tách phát hiện M1, khả năng sống qua codec và tín hiệu M2. |
+| Đối chiếu BitMark | Mức delta 2 và tất cả scale là điểm xuất phát từ mã/tài liệu upstream. Đo chất lượng và dùng ngưỡng độc lập cho từng detector. |
+| Phần mở rộng VAR | Dùng embedding từ codebook VQ và kỳ vọng theo phân phối categorical. Các kết luận chính vẫn là cùng kiến trúc Infinity. |
+
+Bản V2 có nhắc báo cáo nội bộ Structure32. Chưa có bản báo cáo đó trong đầu vào đã cung cấp, vì vậy repo dùng nó như bối cảnh được ghi nhận trong V2. Kế hoạch, thông số gợi ý và phương pháp minh họa trong DOCX được kiểm tra theo bằng chứng thực thi, không được dùng làm kết quả mới.

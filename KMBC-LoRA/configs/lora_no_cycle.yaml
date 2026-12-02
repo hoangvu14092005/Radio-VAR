@@ -1,0 +1,9 @@
+extends: bridge.yaml
+output: outputs/m1
+training_mode: no-cycle
+lora_modules: '^head$'
+rank: 4
+steps: 4
+accumulate: 1
+beta_kl: 0.1
+margin: 0.5

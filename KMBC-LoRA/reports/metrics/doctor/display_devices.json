@@ -1,0 +1,12 @@
+[
+  {
+    "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "status": "Error",
+    "problem_code": 43
+  },
+  {
+    "name": "Intel(R) UHD Graphics",
+    "status": "OK",
+    "problem_code": 0
+  }
+]

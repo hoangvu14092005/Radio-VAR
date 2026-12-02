@@ -1,0 +1,6 @@
+extends: lora_no_cycle.yaml
+output: outputs/m2
+contamination: 0
+lora_modules: '^head$'
+training_mode: ordinary
+prefix: teacher-forced

@@ -1,0 +1,15 @@
+[
+  {
+    "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "status": "Error",
+    "problem_code": 43
+  },
+  {
+    "name": "Intel(R) UHD Graphics",
+    "status": "OK",
+    "problem_code": 0
+  }
+]
+NVIDIA-SMI has failed because you do not have suffient permissions. Please try running as an administrator.
+Failed to initialize NVML: N/A
+Failed to properly shut down NVML: N/A

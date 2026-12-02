@@ -1,0 +1,14 @@
+{
+  "gates": {
+    "G0": "BLOCKED",
+    "G1": "INCONCLUSIVE",
+    "G2": "BLOCKED",
+    "G3": "BLOCKED",
+    "G4": "BLOCKED",
+    "G5": "NOT_RUN",
+    "G6": "NOT_RUN",
+    "G7": "BLOCKED"
+  },
+  "g0_blocker": "CUDA runtime unavailable; Infinity upstream loads the text encoder and Transformer on CUDA",
+  "profile": "gpu-pilot"
+}

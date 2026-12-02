@@ -1,0 +1,7 @@
+{
+  "path": "checkpoints/vae_ch160v4096z32.pth",
+  "url": "https://huggingface.co/FoundationVision/var/resolve/6d0ee6598a42f75079aa79e58b012b57b284c91b/vae_ch160v4096z32.pth",
+  "revision": "6d0ee6598a42f75079aa79e58b012b57b284c91b",
+  "sha256": "7c3ec27ae28a3f87055e83211ea8cc8558bd1985d7b51742d074fb4c2fcf186c",
+  "bytes": 436075834
+}

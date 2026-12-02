@@ -1,0 +1,5 @@
+extends: base.yaml
+profile: full-research
+output: outputs/full_research
+max_images: 2000
+steps: 1000

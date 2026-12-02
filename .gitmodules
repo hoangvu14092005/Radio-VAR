@@ -1,0 +1,9 @@
+[submodule "Infinity"]
+	path = KMBC-LoRA/third_party/Infinity
+	url = https://github.com/FoundationVision/Infinity.git
+[submodule "BitMark"]
+	path = KMBC-LoRA/third_party/BitMark
+	url = https://github.com/sprintml/BitMark.git
+[submodule "VAR"]
+	path = KMBC-LoRA/third_party/VAR
+	url = https://github.com/FoundationVision/VAR.git

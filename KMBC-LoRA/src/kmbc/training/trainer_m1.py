@@ -1,0 +1,166 @@
+"""Aggregate no-cycle watermark objective and resumable adapter optimization."""
+from pathlib import Path
+import random
+import time
+
+import numpy as np
+from PIL import Image
+import torch
+
+from kmbc.features.feature_bank import FeatureBank
+from kmbc.training.lora import disabled, install_lora, load_state, state
+from kmbc.utils.checkpoint import sha256
+from kmbc.utils.reproducibility import seed_all
+from kmbc.utils.logging import write_json
+from .losses import preservation, watermark_loss
+from .prefix_sampling import sample_prefix
+from .teacher_forcing import codec_probabilities, predict, prepare, unpack_logits
+
+
+def watermark_objective(runtime, example, adapters, bank: FeatureBank, soft_reader, bridge, target, *, hard_reader=None):
+    cfg = runtime.cfg
+    generated = None
+    if cfg.prefix == "sampled-prefix":
+        generated = sample_prefix(runtime, example.prompt, example.seed)
+    with Image.open(example.rgb) as image:
+        context, labels, prefix_bits = prepare(runtime, image, mode=cfg.prefix, generated=generated)
+    text = runtime.text(example.prompt)
+    with disabled(adapters), torch.no_grad():
+        base = unpack_logits(predict(runtime, text, context, guided=True), runtime.schedule, labels.shape[-1])
+    logits = unpack_logits(predict(runtime, text, context, guided=True), runtime.schedule, labels.shape[-1])
+    probs = codec_probabilities(logits, runtime.schedule, cfg.patchify)
+    features = bank.extract(probs, soft=True, fixed_prefix=prefix_bits)
+    contributions = soft_reader.contributions(features)
+    score = bridge.predict(contributions.sum(-1) + soft_reader.bias)
+    watermark = watermark_loss(score, target, cfg.watermark_temperature)
+    kl = preservation(base, logits)
+    loss = watermark + cfg.beta_kl * kl
+    details = {
+        "watermark": watermark, "kl": kl,
+        "mean_score": float(score.detach().mean()),
+        "soft_score_by_scale": contributions.detach().mean(0).cpu().tolist(),
+    }
+    from .cycle import codec_objectives
+    if cfg.training_mode in {"cycle", "cycle-only", "post-codec"}:
+        cycle, post_score = codec_objectives(runtime, bank, hard_reader, probs, prefix_bits)
+        details["cycle"] = cycle
+        if cfg.training_mode in {"cycle", "cycle-only"}:
+            loss = cfg.beta_kl * kl if cfg.training_mode == "cycle-only" else loss
+            loss = loss + cfg.cycle_weight * cycle
+        else:
+            post = watermark_loss(post_score, target, cfg.watermark_temperature)
+            details["post_codec"] = post
+            loss = loss + cfg.post_codec_weight * post
+    return loss, details
+
+
+def optimize(runtime, cfg, examples, output: Path, objective, *, kind: str, eval_prompts=(), identity=None):
+    if not examples:
+        raise ValueError("A training budget requires at least one example")
+    output.mkdir(parents=True, exist_ok=True)
+    checkpoint = output / "adapter.pt"
+    if checkpoint.exists() and not cfg.resume:
+        raise ValueError("Choose a fresh run directory or provide resume")
+    signature = {
+        "module_pattern": cfg.lora_modules, "rank": cfg.rank, "learning_rate": cfg.learning_rate,
+        "prefix": cfg.prefix, "seed": cfg.seed, "kind": kind, "codec_id": runtime.codec_id,
+        "accumulate": cfg.accumulate, "max_grad_norm": cfg.max_grad_norm, "beta_kl": cfg.beta_kl,
+        "cfg": cfg.cfg, "temperature": cfg.temperature, "watermark_temperature": cfg.watermark_temperature,
+        "checkpointer": cfg.checkpointer, "top_k": cfg.top_k, "top_p": cfg.top_p,
+        "bsc_layers": cfg.bsc_layers, "bsc_strength": cfg.bsc_strength, "identity": identity,
+        "training_mode": cfg.training_mode, "cycle_scales": cfg.cycle_scales, "cycle_weight": cfg.cycle_weight,
+        "cycle_temperature": cfg.cycle_temperature, "post_codec_weight": cfg.post_codec_weight,
+        "dataset": [(x.sample_id, x.prompt, x.group, x.seed, str(x.rgb), sha256(x.rgb)) for x in examples],
+    }
+    seed_all(cfg.seed)
+    adapters = install_lora(runtime.model, cfg.lora_modules, cfg.rank)
+    params = [p for p in runtime.model.parameters() if p.requires_grad]
+    optimizer = torch.optim.AdamW(params, lr=cfg.learning_rate)
+    if cfg.checkpointer:
+        if runtime.model.checkpointing != "full-block":
+            raise ValueError("Upstream full-block checkpointing is unavailable")
+        # Infinity gates block checkpointing on its training flag. Keep frozen children in eval mode.
+        runtime.model.training = True
+    start, results = 0, []
+    if cfg.resume:
+        saved = torch.load(cfg.resume, map_location="cpu", weights_only=True)
+        if saved["signature"] != signature:
+            raise ValueError("Resume configuration or RGB manifest differs from checkpoint")
+        load_state(adapters, saved["adapter"])
+        optimizer.load_state_dict(saved["optimizer"])
+        torch.set_rng_state(saved["torch_rng"])
+        torch.cuda.set_rng_state(saved["cuda_rng"], device=runtime.device)
+        random.setstate(saved["python_rng"])
+        name, words, index, flag, remainder = saved["numpy_rng"]
+        np.random.set_state((name, np.asarray(words, dtype=np.uint32), index, flag, remainder))
+        start, results = saved["step"], saved["metrics"]
+        if cfg.steps < start:
+            raise ValueError("Requested step budget predates the resume checkpoint")
+    for step in range(start, cfg.steps):
+        optimizer.zero_grad(set_to_none=True)
+        torch.cuda.synchronize(runtime.device)
+        torch.cuda.reset_peak_memory_stats(runtime.device)
+        began = time.perf_counter()
+        numeric, gradients = {}, {}
+        for micro in range(cfg.accumulate):
+            example = examples[(step * cfg.accumulate + micro) % len(examples)]
+            loss, details = objective(example, adapters)
+            if not torch.isfinite(loss):
+                raise FloatingPointError(f"Non-finite loss at step {step + 1}")
+            for label, value in {"loss": loss, **details}.items():
+                if isinstance(value, list):
+                    accumulated = numeric.get(label, [0.0] * len(value))
+                    numeric[label] = [a + x / cfg.accumulate for a, x in zip(accumulated, value)]
+                else:
+                    numeric[label] = numeric.get(label, 0.0) + float(
+                        value.detach() if torch.is_tensor(value) else value
+                    ) / cfg.accumulate
+                if torch.is_tensor(value) and cfg.log_gradient_norms and label != "loss":
+                    parts = torch.autograd.grad(value, params, retain_graph=True, allow_unused=True)
+                    norms = [p.detach().float().square().sum() for p in parts if p is not None]
+                    norm = float(torch.stack(norms).sum().sqrt()) if norms else 0.0
+                    gradients[label] = gradients.get(label, 0.0) + norm / cfg.accumulate
+            (loss / cfg.accumulate).backward()
+        norm = float(torch.nn.utils.clip_grad_norm_(params, cfg.max_grad_norm, error_if_nonfinite=True))
+        optimizer.step()
+        torch.cuda.synchronize(runtime.device)
+        results.append({"step": step + 1, **numeric, "gradient_norm": norm, "loss_gradient_norms": gradients,
+                        "step_seconds": time.perf_counter() - began,
+                        "peak_allocated_bytes": torch.cuda.max_memory_allocated(runtime.device),
+                        "peak_reserved_bytes": torch.cuda.max_memory_reserved(runtime.device)})
+        if cfg.eval_every and (step + 1) % cfg.eval_every == 0:
+            runtime.model.training = False
+            target = output / "periodic" / str(step + 1)
+            try:
+                target.mkdir(parents=True, exist_ok=True)
+                for item in eval_prompts:
+                    image, _, _ = runtime.generate(item.prompt, item.seed, record=False)
+                    image.save(target / (item.sample_id + ".png"))
+            finally:
+                runtime.model.training = cfg.checkpointer
+        name, words, index, flag, remainder = np.random.get_state()
+        temporary = checkpoint.with_suffix(".tmp")
+        torch.save({
+            "signature": signature, "adapter": state(adapters), "optimizer": optimizer.state_dict(),
+            "torch_rng": torch.get_rng_state(), "cuda_rng": torch.cuda.get_rng_state(runtime.device),
+            "python_rng": random.getstate(), "numpy_rng": (name, words.tolist(), index, flag, remainder),
+            "step": step + 1, "metrics": results,
+        }, temporary)
+        temporary.replace(checkpoint)
+    if start == cfg.steps and cfg.resume and not checkpoint.exists():
+        from shutil import copyfile
+        copyfile(cfg.resume, checkpoint)
+    summary = {"trainable_parameters": sum(p.numel() for p in params), "modules": list(adapters),
+            "kind": kind, "checkpoint": str(checkpoint), "steps": results}
+    write_json(output / "optimization.json", summary)
+    return summary
+
+
+def restore_adapter(runtime, cfg, path: Path):
+    payload = torch.load(path, map_location="cpu", weights_only=True)
+    signature = payload["signature"]
+    if runtime.codec_id != signature["codec_id"]:
+        raise ValueError("Adapter and runtime profiles use different codec/schedule")
+    adapters = install_lora(runtime.model, signature["module_pattern"], signature["rank"])
+    load_state(adapters, payload["adapter"])
+    return adapters

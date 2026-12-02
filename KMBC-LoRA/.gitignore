@@ -1,0 +1,15 @@
+.venv*/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+.ruff_cache/
+data/*
+checkpoints/*
+outputs/*
+*.key
+*.private.json
+*.pth
+*.pt
+*.safetensors
+kmbc-criteria.tmp.json
+.cer/

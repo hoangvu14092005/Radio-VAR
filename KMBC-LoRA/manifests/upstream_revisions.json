@@ -1,0 +1,5 @@
+{
+  "Infinity": {"url": "https://github.com/FoundationVision/Infinity.git", "commit": "9f9fcd1de7ead377ddf1106db1249a35f3a59143", "license": "MIT"},
+  "BitMark": {"url": "https://github.com/sprintml/BitMark.git", "commit": "dd21db32dc86ac70526229e678a027cc06f5c296", "license": "MIT (root), Apache-2.0 (extended_watermark_processor.py), see bundled notices"},
+  "VAR": {"url": "https://github.com/FoundationVision/VAR.git", "commit": "78b95394fc5896192e3a003e4b295f8ea743c48f", "license": "MIT"}
+}

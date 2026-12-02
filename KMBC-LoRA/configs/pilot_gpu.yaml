@@ -1,0 +1,4 @@
+extends: infinity_2b.yaml
+output: outputs/feasibility
+max_images: 32
+prompts: configs/prompts/pilot.jsonl
