@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kmbc-lora"
+version = "0.1.0"
+description = "Research tooling for keyed multiscale bit fingerprints"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.5,<3", "numpy>=1.24,<3", "scipy>=1.10,<2", "PyYAML>=6,<7", "Pillow>=10,<13", "matplotlib>=3.7,<4"]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10"]
+bitmark-detector = ["transformers>=4.45,<6", "tokenizers"]
+quality = ["torch-fidelity==0.3.0", "transformers>=4.45,<6", "torchvision"]
+
+[project.scripts]
+kmbc = "kmbc.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

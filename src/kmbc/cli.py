@@ -334,6 +334,26 @@ def architecture_command(args, cfg, out):
     write_json(out / "source_shapes.json", static)
     if args.static:
         return {"scope": "source audit", "runtime_shapes": False, "scale_count": len(static)}
+    if cfg.experiment_tag == "alt-t4-fp16":
+        runtime = guarded_real(cfg)
+        image, trace, cost = runtime.generate("A blue ceramic cup on a wooden table", cfg.seed)
+        image.save(out / "alt_t4_fp16.png")
+        observed = runtime.runtime_shapes(trace)
+        write_json(out / "runtime_shapes.json", observed)
+        write_json(out / "lora_candidates.json", runtime.modules())
+        result = {
+            "scope": "alt-t4-fp16 exploratory runtime smoke",
+            "experiment_tag": cfg.experiment_tag,
+            "runtime_precision": cfg.runtime_precision,
+            "attention_backend": cfg.attention_backend,
+            "primary_benchmark": False,
+            "official_output_comparison": "not_run; alternate backend",
+            "instrumented_generation": cost,
+            "runtime_scales": len(observed),
+            "checkpoint": runtime.codec_id,
+        }
+        write_json(out / "alt_t4_fp16.result.json", result)
+        return result
     from kmbc.adapters.infinity import official_inference
     try:
         official = official_inference(cfg, ROOT, out, "A blue ceramic cup on a wooden table")

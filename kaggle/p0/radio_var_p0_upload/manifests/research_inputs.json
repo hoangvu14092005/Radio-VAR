@@ -1,0 +1,5 @@
+{
+  "design_precedence": "Use V3 when requirements differ. V2 is the supplied reference design.",
+  "V2": {"filename": "KMBC_LoRA_Proposal_V2_Revised.docx", "sha256": "007b6b43be2b8dfa9f53abf1df985c8bfa6eac7e3f6bcdb478419a94b15c306"},
+  "V3": {"filename": "Pasted text.txt", "sha256": "b67a7fdc6d3ba7bf93bc092c0fcac5753ff9da5aacc5ceb1839a4512f6ea3b8b"}
+}

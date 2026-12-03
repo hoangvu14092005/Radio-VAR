@@ -1,0 +1,13 @@
+extends: lora_no_cycle.yaml
+experiment_tag: alt-t4-fp16
+runtime_precision: fp16
+attention_backend: sdpa
+output: outputs/alt_t4_fp16/train
+images: configs/alt_t4_train.jsonl
+training_mode: ordinary
+prefix: teacher-forced
+rank: 4
+steps: 2
+accumulate: 1
+max_images: 2
+log_gradient_norms: true

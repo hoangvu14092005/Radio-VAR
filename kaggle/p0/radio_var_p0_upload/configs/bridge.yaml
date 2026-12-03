@@ -1,0 +1,3 @@
+extends: feature_audit.yaml
+output: outputs/bridge
+prefix: teacher-forced

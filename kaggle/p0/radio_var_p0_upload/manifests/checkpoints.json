@@ -1,0 +1,31 @@
+{
+  "hash_source": "Hugging Face API blob metadata verified at listed revisions; local files were not downloaded",
+  "files": [
+    {
+      "path": "checkpoints/infinity_2b_reg.pth",
+      "url": "https://huggingface.co/FoundationVision/infinity/resolve/e7108923249fb3c836ebfbc3f4b4d318d6131293/infinity_2b_reg.pth",
+      "revision": "e7108923249fb3c836ebfbc3f4b4d318d6131293",
+      "sha256": "d5958b37e7ecb914230cd2b8c28aae0ec108ce08b315720bc3dc52596cc5b3a7",
+      "bytes": 8819295332
+    },
+    {
+      "path": "checkpoints/infinity_vae_d32reg.pth",
+      "url": "https://huggingface.co/FoundationVision/infinity/resolve/e7108923249fb3c836ebfbc3f4b4d318d6131293/infinity_vae_d32reg.pth",
+      "revision": "e7108923249fb3c836ebfbc3f4b4d318d6131293",
+      "sha256": "7a37fa3ea1b2a1ebd23de61d91a5e68202825e5a67edaef4b7c55f5fd5b9cf26",
+      "bytes": 1557324701
+    }
+  ],
+  "text_encoder": {
+    "repo": "google/flan-t5-xl",
+    "url": "https://huggingface.co/google/flan-t5-xl/tree/7d6315df2c2fb742f0f5b556879d730926ca9001",
+    "revision": "7d6315df2c2fb742f0f5b556879d730926ca9001",
+    "path": "checkpoints/flan-t5-xl",
+    "allow_patterns": ["config.json", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json", "spiece.model", "model.safetensors.index.json", "model-*.safetensors"],
+    "sha256": {
+      "model-00001-of-00002.safetensors": "99196ddfbe886e8ef860f52de979df64890edfc792c3d94ce0502991f347dd18",
+      "model-00002-of-00002.safetensors": "c0c677ddeb21009b6efd97146f37fc3a0396707fb5e63ade7aff64884dce9806",
+      "spiece.model": "d60acb128cf7b7f2536e8f38a5b18a05535c9e14c7a355904270e15b0945ea86"
+    }
+  }
+}

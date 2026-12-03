@@ -1,0 +1,16 @@
+{
+  "scope": "alt-t4-fp16 exploratory runtime smoke",
+  "experiment_tag": "alt-t4-fp16",
+  "runtime_precision": "fp16",
+  "attention_backend": "sdpa",
+  "primary_benchmark": false,
+  "official_output_comparison": "not_run; alternate backend",
+  "instrumented_generation": {
+    "seconds": 29.335667977999947,
+    "peak_allocated_bytes": 13914725376,
+    "peak_reserved_bytes": 15363735552,
+    "instrumented": true
+  },
+  "runtime_scales": 13,
+  "checkpoint": "infinity-2b-reg/d32reg/e7108923/1M/1.0/patchify=False/alt-t4-fp16"
+}

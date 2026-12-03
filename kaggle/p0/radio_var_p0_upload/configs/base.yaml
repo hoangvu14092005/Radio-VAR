@@ -1,0 +1,28 @@
+profile: gpu-pilot
+seed: 42
+pn: 1M
+pn_ratio: 1.0
+cfg: 3.0
+temperature: 1.0
+top_k: 900
+top_p: 0.97
+vae_bits: 32
+groups: [F0]
+max_images: 32
+gates:
+  bridge_min_pearson: 0.30
+  bridge_min_spearman: 0.25
+  bridge_max_nrmse: 1.0
+  response_min_directional_agreement: 0.60
+  min_bridge_pairs: 100
+  min_update_pairs: 30
+  min_final_examples_per_arm: 1000
+  max_fpr: 0.02
+  min_m1_tpr: 0.50
+  min_student_seeds: 3
+  min_codec_pearson: 0.30
+  min_feature_variance: 0.000001
+  max_clip_loss: 0.02
+  max_kid_increase: 0.01
+  min_cycle_delta: 0.0
+  min_bitmark_advantage: 0.0

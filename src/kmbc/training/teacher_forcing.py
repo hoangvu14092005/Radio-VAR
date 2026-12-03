@@ -72,7 +72,7 @@ def predict(runtime, text, prefix, *, guided: bool):
         offsets = torch.cat([offsets, offsets[1:] + offsets[-1]])
         lens = [*lens, *lens]
         prefix = torch.cat([prefix, prefix])
-    with torch.autocast("cuda", dtype=torch.bfloat16):
+    with torch.autocast("cuda", dtype=getattr(runtime, "autocast_dtype", torch.bfloat16)):
         output = runtime.model((compact, lens, offsets, max_len), prefix, runtime.schedule)
     if guided and runtime.cfg.cfg != 1:
         cond, uncond = output.chunk(2)

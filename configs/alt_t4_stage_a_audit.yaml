@@ -1,0 +1,3 @@
+extends: alt_t4_fp16.yaml
+max_images: 4
+select_top: 3

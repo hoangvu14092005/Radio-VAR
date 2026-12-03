@@ -30,6 +30,10 @@ class Gates:
 @dataclass(frozen=True)
 class Config:
     profile: str = "gpu-pilot"
+    # Alternate runtime settings are explicitly isolated from the pinned main path.
+    experiment_tag: str = "main"
+    runtime_precision: str = "bf16"
+    attention_backend: str = "upstream"
     seed: int = 42
     output: str = "outputs/pilot"
     pn: str = "1M"
@@ -153,6 +157,12 @@ def load_config(path: Path | None) -> Config:
     cfg = typed(Config, resolve(path, set()) if path else {})
     if cfg.profile not in ("cpu-smoke", "gpu-pilot", "full-research"):
         raise ValueError("Unknown execution profile")
+    if cfg.experiment_tag not in {"main", "alt-t4-fp16"}:
+        raise ValueError("experiment_tag must be 'main' or 'alt-t4-fp16'")
+    if cfg.experiment_tag == "main" and (cfg.runtime_precision, cfg.attention_backend) != ("bf16", "upstream"):
+        raise ValueError("Main experiments use the pinned bf16/upstream runtime")
+    if cfg.experiment_tag == "alt-t4-fp16" and (cfg.runtime_precision, cfg.attention_backend) != ("fp16", "sdpa"):
+        raise ValueError("alt-t4-fp16 requires fp16 precision and SDPA attention")
     if (min(cfg.max_images, cfg.steps, cfg.accumulate, cfg.vae_bits, cfg.rank, cfg.select_top) < 1
         or min(cfg.top_k, cfg.projected, cfg.bsc_layers, cfg.eval_every) < 0
         or not 0 < cfg.alpha < 1 or not 0 <= cfg.top_p <= 1 or not 0 <= cfg.bsc_strength <= 1

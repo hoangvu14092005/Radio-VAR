@@ -22,7 +22,11 @@ from .infinity_sampler import capture
 def ensure_gpu(cfg, root: Path) -> Path:
     if not torch.cuda.is_available():
         raise Blocked("CUDA runtime unavailable; Infinity upstream loads the text encoder and Transformer on CUDA")
-    if not torch.cuda.is_bf16_supported():
+    if cfg.experiment_tag == "alt-t4-fp16":
+        capability = torch.cuda.get_device_capability(0)
+        if capability != (7, 5):
+            raise Blocked(f"alt-t4-fp16 is restricted to Tesla T4/SM75; observed SM{capability[0]}{capability[1]}")
+    elif not torch.cuda.is_bf16_supported():
         raise Blocked("Selected Infinity upstream inference path requires CUDA bfloat16 support")
     manifest = json.loads((root / "manifests/upstream_revisions.json").read_text())
     path = root / "third_party/Infinity"
@@ -46,6 +50,7 @@ def arguments(cfg, root: Path) -> list[str]:
         "--apply_spatial_patchify", str(int(cfg.patchify)), "--model_type", "infinity_2b",
         "--add_lvl_embeding_only_first_block", "1", "--use_bit_label", "1",
         "--cfg", str(cfg.cfg), "--tau", str(cfg.temperature), "--cfg_insertion_layer", "0",
+        "--bf16", "0" if cfg.runtime_precision == "fp16" else "1",
     ]
 
 
@@ -72,24 +77,41 @@ def official_inference(cfg, root: Path, output: Path, prompt: str) -> dict:
 class InfinityRuntime:
     def __init__(self, cfg, root: Path, *, full_model: Path | None = None):
         source = ensure_gpu(cfg, root)
-        for package in ("infinity", "tools"):
-            current = sys.modules.get(package)
-            if current is not None:
-                spec = getattr(current, "__spec__", None)
-                origin = getattr(spec, "submodule_search_locations", ()) or ()
-                if not all(Path(p).resolve().is_relative_to(source.resolve()) for p in origin):
-                    raise Blocked(f"Another {package} implementation is already imported")
-        sys.path.insert(0, str(source))
+        flash_shim_previous = None
+        if cfg.experiment_tag == "alt-t4-fp16":
+            # Transformers probes importlib metadata for flash_attn; load its
+            # modules before exposing the temporary Infinity-only shim.
+            from transformers import AutoTokenizer, T5EncoderModel, T5TokenizerFast
+            from .t4_attention import install_flash_attn_import_shim
+            flash_shim_previous = install_flash_attn_import_shim()
         try:
-            entry = importlib.import_module("tools.run_infinity")
-            self.sampler = importlib.import_module("infinity.models.infinity")
-            if not all(Path(x.__file__).resolve().is_relative_to(source.resolve()) for x in (entry, self.sampler)):
-                raise Blocked("Upstream module path mismatch")
-            from infinity.models.bitwise_self_correction import BitwiseSelfCorrection
-        except (ImportError, OSError) as exc:
-            raise Blocked(f"Pinned Infinity dependencies cannot load: {exc}") from exc
+            for package in ("infinity", "tools"):
+                current = sys.modules.get(package)
+                if current is not None:
+                    spec = getattr(current, "__spec__", None)
+                    origin = getattr(spec, "submodule_search_locations", ()) or ()
+                    if not all(Path(p).resolve().is_relative_to(source.resolve()) for p in origin):
+                        raise Blocked(f"Another {package} implementation is already imported")
+            sys.path.insert(0, str(source))
+            try:
+                entry = importlib.import_module("tools.run_infinity")
+                self.sampler = importlib.import_module("infinity.models.infinity")
+                if not all(Path(x.__file__).resolve().is_relative_to(source.resolve()) for x in (entry, self.sampler)):
+                    raise Blocked("Upstream module path mismatch")
+                from infinity.models.bitwise_self_correction import BitwiseSelfCorrection
+            except (ImportError, OSError) as exc:
+                raise Blocked(f"Pinned Infinity dependencies cannot load: {exc}") from exc
+            finally:
+                sys.path.remove(str(source))
         finally:
-            sys.path.remove(str(source))
+            if cfg.experiment_tag == "alt-t4-fp16":
+                from .t4_attention import restore_flash_attn_import
+                restore_flash_attn_import(flash_shim_previous)
+        if cfg.experiment_tag == "alt-t4-fp16":
+            basic = importlib.import_module("infinity.models.basic")
+            from .t4_attention import flash_attn_varlen_kvpacked_func, slow_attn
+            basic.flash_attn_varlen_kvpacked_func = flash_attn_varlen_kvpacked_func
+            basic.slow_attn = slow_attn
         parser = argparse.ArgumentParser()
         entry.add_common_arguments(parser)
         args = parser.parse_args(arguments(cfg, root))
@@ -104,9 +126,78 @@ class InfinityRuntime:
         self.height, self.width = schedule["pixel"]
         self.entry, self.cfg = entry, cfg
         self.codec_id = f"infinity-2b-reg/d32reg/e7108923/{cfg.pn}/{cfg.pn_ratio}/patchify={cfg.patchify}"
-        self.text_tokenizer, self.text_encoder = entry.load_tokenizer(args.text_encoder_ckpt)
+        self.autocast_dtype = torch.float16 if cfg.runtime_precision == "fp16" else torch.bfloat16
+        if cfg.experiment_tag != "main":
+            self.codec_id += f"/{cfg.experiment_tag}"
+        if cfg.experiment_tag == "alt-t4-fp16":
+            # Defer T5 weights until Infinity is loaded. Keeping T5 on either
+            # device while materializing the 2.2B checkpoint can exceed Colab RAM.
+            self.text_tokenizer = entry.AutoTokenizer.from_pretrained(
+                args.text_encoder_ckpt, revision=None, legacy=True,
+            )
+            self.text_tokenizer.model_max_length = 512
+            self.text_encoder = None
+        else:
+            self.text_tokenizer, self.text_encoder = entry.load_tokenizer(args.text_encoder_ckpt)
         self.vae = entry.load_visual_tokenizer(args).eval().requires_grad_(False)
-        self.model = entry.load_transformer(self.vae, args).eval().requires_grad_(False)
+        if cfg.experiment_tag == "alt-t4-fp16":
+            # Pinned loader maps the 2.2B checkpoint to CUDA by default. Keep the
+            # state dict on CPU while copying it into the model, then cast the
+            # resulting model blocks to FP16 to fit T4 inference.
+            autocast_original = torch.cuda.amp.autocast
+            torch_load_original = torch.load
+            def fp16_autocast(*call_args, **call_kwargs):
+                if call_kwargs.get("dtype") == torch.bfloat16:
+                    call_kwargs["dtype"] = torch.float16
+                return autocast_original(*call_args, **call_kwargs)
+            model_path = Path(args.model_path).resolve()
+            def cpu_model_checkpoint(checkpoint, *load_args, **load_kwargs):
+                try:
+                    is_model_checkpoint = Path(os.fspath(checkpoint)).resolve() == model_path
+                except (TypeError, ValueError):
+                    is_model_checkpoint = False
+                if is_model_checkpoint:
+                    load_kwargs["map_location"] = "cpu"
+                    load_kwargs["mmap"] = True
+                return torch_load_original(checkpoint, *load_args, **load_kwargs)
+            torch.cuda.amp.autocast = fp16_autocast
+            torch.load = cpu_model_checkpoint
+            try:
+                self.model = entry.load_transformer(self.vae, args).eval().requires_grad_(False)
+            finally:
+                torch.cuda.amp.autocast = autocast_original
+                torch.load = torch_load_original
+            self.model.half()
+            for block in self.model.unregistered_blocks:
+                block.half()
+            # The pinned sampler explicitly feeds FP32 conditioning into this
+            # layer (`cond_BD.float()`). Keep its weights FP32 to match.
+            self.model.shared_ada_lin.float()
+            # get_logits likewise explicitly casts h and cond_BD to FP32
+            # before calling head_nm (AdaLNBeforeHead).
+            self.model.head_nm.float()
+            # get_logits feeds head_nm's result directly to the (FP16) head.
+            # Cast at that boundary so both Linear layers receive matching dtypes.
+            def cast_head_norm_output(_module, _inputs, output):
+                return output.to(dtype=self.model.head.weight.dtype)
+            self._head_norm_dtype_hook = self.model.head_nm.register_forward_hook(
+                cast_head_norm_output,
+            )
+            # Infinity.forward disables autocast while preparing FP32 T5 and
+            # prefix features. Keep these input projections FP32 so their
+            # linear operations match those inputs. Backbone blocks stay FP16.
+            self.model.text_norm.float()
+            self.model.text_proj_for_sos.float()
+            self.model.text_proj_for_ca.float()
+            self.model.word_embed.float()
+            torch.cuda.empty_cache()
+            # Load the FP16 text encoder only after checkpoint deserialization
+            # has finished; keep it on CPU so generation fits the T4 VRAM.
+            self.text_encoder = entry.T5EncoderModel.from_pretrained(
+                args.text_encoder_ckpt, torch_dtype=torch.float16,
+            ).eval().requires_grad_(False)
+        else:
+            self.model = entry.load_transformer(self.vae, args).eval().requires_grad_(False)
         self.model.cond_drop_rate = 0.0
         self.bsc_cls = BitwiseSelfCorrection
         self.device = next(self.model.parameters()).device
@@ -119,6 +210,25 @@ class InfinityRuntime:
 
     @torch.no_grad()
     def text(self, prompt):
+        if self.cfg.experiment_tag == "alt-t4-fp16":
+            tokens = self.text_tokenizer(
+                text=[prompt], max_length=512, padding="max_length", truncation=True,
+                return_tensors="pt",
+            )
+            input_ids = tokens.input_ids
+            mask = tokens.attention_mask
+            text_features = self.text_encoder(
+                input_ids=input_ids, attention_mask=mask,
+            )["last_hidden_state"].float()
+            lens = mask.sum(dim=-1).tolist()
+            cu_seqlens_k = torch.nn.functional.pad(
+                mask.sum(dim=-1).to(dtype=torch.int32).cumsum_(0), (1, 0),
+            )
+            compact = torch.cat(
+                [feat[:length] for length, feat in zip(lens, text_features.unbind(0), strict=True)],
+                dim=0,
+            ).to(self.device)
+            return compact, lens, cu_seqlens_k.to(self.device), max(lens)
         return self.entry.encode_prompt(self.text_tokenizer, self.text_encoder, prompt, False)
 
     @torch.no_grad()
@@ -139,7 +249,7 @@ class InfinityRuntime:
         from contextlib import nullcontext
         context = capture(self.model, self.sampler, self.vae.quantizer.lfq) if record else nullcontext()
         try:
-            with context as traces, torch.autocast("cuda", dtype=torch.bfloat16):
+            with context as traces, torch.autocast("cuda", dtype=self.autocast_dtype):
                 _, _, bgr = self.model.autoregressive_infer_cfg(
                     vae=self.vae, scale_schedule=self.schedule, label_B_or_BLT=label,
                     g_seed=seed, B=1, cfg_list=[self.cfg.cfg] * len(self.schedule),
@@ -172,7 +282,7 @@ class InfinityRuntime:
                 for logits, (_, h, w) in zip(getattr(trace, field), self.schedule, strict=True)]
 
     def runtime_shapes(self, trace):
-        return [{
+        shapes = [{
             "scale_id": i, "height": code.shape[2], "width": code.shape[3], "number_of_tokens": h * w,
             "codec_bit_width": code.shape[-1], "prediction_bit_width": guided.shape[1] // (h * w),
             "logits_shape": list(raw.shape), "filtered_logits_shape": list(guided.shape),
@@ -181,3 +291,9 @@ class InfinityRuntime:
             "dtype": str(raw.dtype), "device": str(self.device), "capture_storage_device": str(raw.device),
         } for i, ((_, h, w), raw, guided, sample, code) in enumerate(zip(
             self.schedule, trace.raw_logits, trace.filtered_logits, trace.sampler_bits, trace.codec_bits, strict=True))]
+        if self.cfg.experiment_tag != "main":
+            for item in shapes:
+                item["experiment_tag"] = self.cfg.experiment_tag
+                item["runtime_precision"] = self.cfg.runtime_precision
+                item["attention_backend"] = self.cfg.attention_backend
+        return shapes

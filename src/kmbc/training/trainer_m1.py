@@ -61,8 +61,12 @@ def optimize(runtime, cfg, examples, output: Path, objective, *, kind: str, eval
     checkpoint = output / "adapter.pt"
     if checkpoint.exists() and not cfg.resume:
         raise ValueError("Choose a fresh run directory or provide resume")
+    if cfg.experiment_tag != "main":
+        kind = f"{cfg.experiment_tag}:{kind}"
     signature = {
         "module_pattern": cfg.lora_modules, "rank": cfg.rank, "learning_rate": cfg.learning_rate,
+        "experiment_tag": cfg.experiment_tag, "runtime_precision": cfg.runtime_precision,
+        "attention_backend": cfg.attention_backend,
         "prefix": cfg.prefix, "seed": cfg.seed, "kind": kind, "codec_id": runtime.codec_id,
         "accumulate": cfg.accumulate, "max_grad_norm": cfg.max_grad_norm, "beta_kl": cfg.beta_kl,
         "cfg": cfg.cfg, "temperature": cfg.temperature, "watermark_temperature": cfg.watermark_temperature,
@@ -76,6 +80,8 @@ def optimize(runtime, cfg, examples, output: Path, objective, *, kind: str, eval
     adapters = install_lora(runtime.model, cfg.lora_modules, cfg.rank)
     params = [p for p in runtime.model.parameters() if p.requires_grad]
     optimizer = torch.optim.AdamW(params, lr=cfg.learning_rate)
+    use_grad_scaler = cfg.experiment_tag == "alt-t4-fp16"
+    scaler = torch.cuda.amp.GradScaler(enabled=use_grad_scaler)
     if cfg.checkpointer:
         if runtime.model.checkpointing != "full-block":
             raise ValueError("Upstream full-block checkpointing is unavailable")
@@ -88,6 +94,8 @@ def optimize(runtime, cfg, examples, output: Path, objective, *, kind: str, eval
             raise ValueError("Resume configuration or RGB manifest differs from checkpoint")
         load_state(adapters, saved["adapter"])
         optimizer.load_state_dict(saved["optimizer"])
+        if use_grad_scaler and "grad_scaler" in saved:
+            scaler.load_state_dict(saved["grad_scaler"])
         torch.set_rng_state(saved["torch_rng"])
         torch.cuda.set_rng_state(saved["cuda_rng"], device=runtime.device)
         random.setstate(saved["python_rng"])
@@ -96,6 +104,10 @@ def optimize(runtime, cfg, examples, output: Path, objective, *, kind: str, eval
         start, results = saved["step"], saved["metrics"]
         if cfg.steps < start:
             raise ValueError("Requested step budget predates the resume checkpoint")
+    initial_lora = {
+        name: (adapter.a.detach().clone(), adapter.b.detach().clone())
+        for name, adapter in adapters.items()
+    }
     for step in range(start, cfg.steps):
         optimizer.zero_grad(set_to_none=True)
         torch.cuda.synchronize(runtime.device)
@@ -120,11 +132,52 @@ def optimize(runtime, cfg, examples, output: Path, objective, *, kind: str, eval
                     norms = [p.detach().float().square().sum() for p in parts if p is not None]
                     norm = float(torch.stack(norms).sum().sqrt()) if norms else 0.0
                     gradients[label] = gradients.get(label, 0.0) + norm / cfg.accumulate
-            (loss / cfg.accumulate).backward()
-        norm = float(torch.nn.utils.clip_grad_norm_(params, cfg.max_grad_norm, error_if_nonfinite=True))
-        optimizer.step()
+            scaler.scale(loss / cfg.accumulate).backward()
+        if use_grad_scaler:
+            scaler.unscale_(optimizer)
+        gradients_finite = all(
+            parameter.grad is None or bool(torch.isfinite(parameter.grad).all())
+            for parameter in params
+        )
+        if use_grad_scaler:
+            grad_values = [parameter.grad.detach() for parameter in params if parameter.grad is not None]
+            grad_elements = sum(value.numel() for value in grad_values)
+            zero_grad_elements = sum(int((value == 0).sum()) for value in grad_values)
+            zero_gradient_fraction = zero_grad_elements / grad_elements if grad_elements else 1.0
+        else:
+            zero_gradient_fraction = None
+        grad_norm_a = grad_norm_b = None
+        if use_grad_scaler:
+            grads_a = [a.grad.detach().float().square().sum() for a, _ in
+                       ( (adapter.a, adapter.b) for adapter in adapters.values())
+                       if a.grad is not None]
+            grads_b = [b.grad.detach().float().square().sum() for _, b in
+                       ( (adapter.a, adapter.b) for adapter in adapters.values())
+                       if b.grad is not None]
+            grad_norm_a = float(torch.stack(grads_a).sum().sqrt()) if grads_a else 0.0
+            grad_norm_b = float(torch.stack(grads_b).sum().sqrt()) if grads_b else 0.0
+        norm_tensor = torch.nn.utils.clip_grad_norm_(
+            params, cfg.max_grad_norm, error_if_nonfinite=not use_grad_scaler
+        )
+        norm = float(norm_tensor) if torch.isfinite(norm_tensor) else None
+        old_scale = float(scaler.get_scale()) if use_grad_scaler else 1.0
+        scaler.step(optimizer)
+        scaler.update()
+        new_scale = float(scaler.get_scale()) if use_grad_scaler else 1.0
+        amp_overflow = bool(use_grad_scaler and (new_scale < old_scale or not gradients_finite))
         torch.cuda.synchronize(runtime.device)
+        adapter_changed_a = any(not torch.equal(adapter.a.detach(), initial_lora[name][0])
+                                 for name, adapter in adapters.items())
+        adapter_changed_b = any(not torch.equal(adapter.b.detach(), initial_lora[name][1])
+                                 for name, adapter in adapters.items())
         results.append({"step": step + 1, **numeric, "gradient_norm": norm, "loss_gradient_norms": gradients,
+                        "grad_norm_A": grad_norm_a, "grad_norm_B": grad_norm_b,
+                        "A_changed": adapter_changed_a, "B_changed": adapter_changed_b,
+                        "experiment_tag": cfg.experiment_tag, "runtime_precision": cfg.runtime_precision,
+                        "attention_backend": cfg.attention_backend, "amp_scale": new_scale,
+                        "amp_overflow_skipped_step": amp_overflow,
+                        "amp_gradients_finite": gradients_finite,
+                        "amp_zero_gradient_fraction": zero_gradient_fraction,
                         "step_seconds": time.perf_counter() - began,
                         "peak_allocated_bytes": torch.cuda.max_memory_allocated(runtime.device),
                         "peak_reserved_bytes": torch.cuda.max_memory_reserved(runtime.device)})
@@ -143,6 +196,7 @@ def optimize(runtime, cfg, examples, output: Path, objective, *, kind: str, eval
         torch.save({
             "signature": signature, "adapter": state(adapters), "optimizer": optimizer.state_dict(),
             "torch_rng": torch.get_rng_state(), "cuda_rng": torch.cuda.get_rng_state(runtime.device),
+            "grad_scaler": scaler.state_dict(),
             "python_rng": random.getstate(), "numpy_rng": (name, words.tolist(), index, flag, remainder),
             "step": step + 1, "metrics": results,
         }, temporary)
@@ -152,6 +206,12 @@ def optimize(runtime, cfg, examples, output: Path, objective, *, kind: str, eval
         copyfile(cfg.resume, checkpoint)
     summary = {"trainable_parameters": sum(p.numel() for p in params), "modules": list(adapters),
             "kind": kind, "checkpoint": str(checkpoint), "steps": results}
+    saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
+    load_state(adapters, saved["adapter"])
+    summary["adapter_reload_ok"] = all(
+        torch.equal(getattr(adapters[name], key).detach().cpu(), saved["adapter"][name][key])
+        for name in adapters for key in ("a", "b")
+    )
     write_json(output / "optimization.json", summary)
     return summary
 

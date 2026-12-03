@@ -1,0 +1,4 @@
+extends: pilot_gpu.yaml
+output: outputs/bitmark
+bitmark_delta: 2.0
+bitmark_scales: 2

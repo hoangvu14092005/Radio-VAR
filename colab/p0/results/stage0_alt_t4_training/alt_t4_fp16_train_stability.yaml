@@ -1,0 +1,6 @@
+extends: alt_t4_fp16_train.yaml
+images: configs/alt_t4_smoke.jsonl
+output: outputs/alt_t4_fp16/train_stability
+pn: 0.06M
+steps: 20
+max_images: 1

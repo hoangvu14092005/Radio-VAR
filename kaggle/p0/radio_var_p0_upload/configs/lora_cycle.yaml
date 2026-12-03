@@ -1,0 +1,3 @@
+extends: lora_no_cycle.yaml
+output: outputs/m1_cycle
+training_mode: cycle

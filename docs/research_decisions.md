@@ -12,4 +12,8 @@ Bản V2 ngày 01/12/2026 mô tả watermark zero-bit, tức một phép phát h
 | Đối chiếu BitMark | Mức delta 2 và tất cả scale là điểm xuất phát từ mã/tài liệu upstream. Đo chất lượng và dùng ngưỡng độc lập cho từng detector. |
 | Phần mở rộng VAR | Dùng embedding từ codebook VQ và kỳ vọng theo phân phối categorical. Các kết luận chính vẫn là cùng kiến trúc Infinity. |
 
+## Nhánh thay thế alt-t4-fp16
+
+`configs/alt_t4_fp16.yaml` là nhánh tương thích thử nghiệm cho Tesla T4: FP16, GradScaler khi train và SDPA cho self/cross-attention. Runtime giữ nguyên checkout Infinity đã ghim, nhưng chèn shim attention ở biên adapter; vì dtype và kernel khác, output không được gộp vào benchmark chính. Receipt, shape runtime, optimization metric và adapter signature mang tag `alt-t4-fp16`. Nhánh này chỉ kiểm tra pipeline và độ ổn định số học; gate P0 chính vẫn cần runtime BF16 trên GPU phù hợp.
+
 Bản V2 có nhắc báo cáo nội bộ Structure32. Chưa có bản báo cáo đó trong đầu vào đã cung cấp, vì vậy repo dùng nó như bối cảnh được ghi nhận trong V2. Kế hoạch, thông số gợi ý và phương pháp minh họa trong DOCX được kiểm tra theo bằng chứng thực thi, không được dùng làm kết quả mới.

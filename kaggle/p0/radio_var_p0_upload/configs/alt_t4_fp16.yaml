@@ -1,0 +1,6 @@
+extends: infinity_2b.yaml
+profile: gpu-pilot
+experiment_tag: alt-t4-fp16
+runtime_precision: fp16
+attention_backend: sdpa
+output: outputs/alt_t4_fp16/p0

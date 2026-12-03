@@ -1,0 +1,3 @@
+extends: alt_t4_fp16.yaml
+prompts: configs/prompts/pilot.jsonl
+max_images: 4

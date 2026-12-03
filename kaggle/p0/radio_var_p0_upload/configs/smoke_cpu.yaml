@@ -1,0 +1,3 @@
+extends: base.yaml
+profile: cpu-smoke
+output: reports/metrics/cpu
