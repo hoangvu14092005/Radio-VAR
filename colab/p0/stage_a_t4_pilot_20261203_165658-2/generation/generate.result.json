@@ -1,0 +1,338 @@
+{
+  "command": "generate",
+  "configuration": {
+    "profile": "gpu-pilot",
+    "experiment_tag": "alt-t4-fp16",
+    "runtime_precision": "fp16",
+    "attention_backend": "sdpa",
+    "seed": 42,
+    "output": "outputs/alt_t4_fp16/stage_a",
+    "pn": "1M",
+    "pn_ratio": 1.0,
+    "cfg": 3.0,
+    "temperature": 1.0,
+    "top_k": 900,
+    "top_p": 0.97,
+    "vae_bits": 32,
+    "patchify": false,
+    "checkpointer": false,
+    "model": "checkpoints/infinity_2b_reg.pth",
+    "tokenizer": "checkpoints/infinity_vae_d32reg.pth",
+    "text_encoder": "checkpoints/flan-t5-xl",
+    "prompts": "configs/prompts/pilot.jsonl",
+    "images": "",
+    "clean": "",
+    "marked": "",
+    "calibration": "",
+    "soft_calibration": "",
+    "threshold_data": "",
+    "bridge_fit": "",
+    "bridge_validation": "",
+    "gradient_updates": "",
+    "m2_calibration": "",
+    "reader": "",
+    "bridge": "",
+    "adapter": "",
+    "full_student_receipt": "",
+    "resume": "",
+    "groups": [
+      "F0"
+    ],
+    "scales": [],
+    "projected": 0,
+    "cyclic": true,
+    "centered": false,
+    "keyed_pairs": false,
+    "alpha": 0.01,
+    "max_images": 32,
+    "rank": 4,
+    "steps": 4,
+    "accumulate": 1,
+    "log_gradient_norms": false,
+    "eval_every": 0,
+    "eval_prompts": "",
+    "learning_rate": 0.0001,
+    "max_grad_norm": 1.0,
+    "beta_kl": 0.1,
+    "margin": 0.5,
+    "watermark_temperature": 1.0,
+    "lora_modules": "^head$",
+    "training_mode": "no-cycle",
+    "cycle_scales": [],
+    "cycle_weight": 0.1,
+    "cycle_temperature": 0.1,
+    "post_codec_weight": 1.0,
+    "prefix": "teacher-forced",
+    "bsc_layers": 0,
+    "bsc_strength": 0.0,
+    "contamination": 0,
+    "bitmark_python": "",
+    "bitmark_scales": 0,
+    "bitmark_delta": 2.0,
+    "bitmark_generation": "",
+    "selection_plan": "",
+    "student_seeds": [],
+    "select_top": 3,
+    "score_stage_inputs": "",
+    "quality_scores": "",
+    "quality_reference": "",
+    "quality_inception": "",
+    "quality_clip": "",
+    "quality_lpips": "",
+    "quality_device": "cpu",
+    "var_device": "cpu",
+    "distributed_epochs": 1,
+    "distributed_processes": 1,
+    "distributed_local_batch": 1,
+    "distributed_workers": 1,
+    "bitmark_comparison": "",
+    "gates": {
+      "bridge_min_pearson": 0.3,
+      "bridge_min_spearman": 0.25,
+      "bridge_max_nrmse": 1.0,
+      "response_min_directional_agreement": 0.6,
+      "min_bridge_pairs": 100,
+      "min_update_pairs": 30,
+      "min_final_examples_per_arm": 1000,
+      "max_fpr": 0.02,
+      "min_m1_tpr": 0.5,
+      "min_student_seeds": 3,
+      "min_codec_pearson": 0.3,
+      "min_feature_variance": 1e-06,
+      "max_clip_loss": 0.02,
+      "max_kid_increase": 0.01,
+      "min_cycle_delta": 0.0,
+      "min_bitmark_advantage": 0.0
+    }
+  },
+  "status": "PASS",
+  "n": 32,
+  "manifest": "/content/kmbc_p0_results/stage_a/t4_pilot_20261204_053349/generation/samples.jsonl",
+  "timings": [
+    {
+      "id": "pilot-01",
+      "seconds": 28.417113238999946,
+      "peak_allocated_bytes": 13956905984,
+      "peak_reserved_bytes": 15357444096,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-02",
+      "seconds": 10.260560839000163,
+      "peak_allocated_bytes": 13956881408,
+      "peak_reserved_bytes": 15277752320,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-03",
+      "seconds": 10.276552618999858,
+      "peak_allocated_bytes": 13957495808,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-04",
+      "seconds": 10.471634977999884,
+      "peak_allocated_bytes": 13957520384,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-05",
+      "seconds": 10.502680457999986,
+      "peak_allocated_bytes": 13957495808,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-06",
+      "seconds": 10.474044056999901,
+      "peak_allocated_bytes": 13957520384,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-07",
+      "seconds": 10.343322035000028,
+      "peak_allocated_bytes": 13957544960,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-08",
+      "seconds": 10.308563640000102,
+      "peak_allocated_bytes": 13957544960,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-09",
+      "seconds": 10.296928545000355,
+      "peak_allocated_bytes": 13957520384,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-10",
+      "seconds": 10.399037854999733,
+      "peak_allocated_bytes": 13957495808,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-11",
+      "seconds": 10.309917541999766,
+      "peak_allocated_bytes": 13957495808,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-12",
+      "seconds": 10.343320009999843,
+      "peak_allocated_bytes": 13957495808,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-13",
+      "seconds": 10.399477653999838,
+      "peak_allocated_bytes": 13957446656,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-14",
+      "seconds": 10.308012265999878,
+      "peak_allocated_bytes": 13957520384,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-15",
+      "seconds": 10.417718954000065,
+      "peak_allocated_bytes": 13957471232,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-16",
+      "seconds": 10.335764323999683,
+      "peak_allocated_bytes": 13957422080,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-17",
+      "seconds": 10.30980560099988,
+      "peak_allocated_bytes": 13957544960,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-18",
+      "seconds": 10.553100695000012,
+      "peak_allocated_bytes": 13957495808,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-19",
+      "seconds": 10.43164494199982,
+      "peak_allocated_bytes": 13957495808,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-20",
+      "seconds": 10.344186101000105,
+      "peak_allocated_bytes": 13957495808,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-21",
+      "seconds": 10.426855061999959,
+      "peak_allocated_bytes": 13957569536,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-22",
+      "seconds": 10.384677925000233,
+      "peak_allocated_bytes": 13957544960,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-23",
+      "seconds": 10.360804042999916,
+      "peak_allocated_bytes": 13957495808,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-24",
+      "seconds": 10.36760563200005,
+      "peak_allocated_bytes": 13957520384,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-25",
+      "seconds": 10.343351031000111,
+      "peak_allocated_bytes": 13957569536,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-26",
+      "seconds": 10.379514414999903,
+      "peak_allocated_bytes": 13957569536,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-27",
+      "seconds": 10.37824565100027,
+      "peak_allocated_bytes": 13957520384,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-28",
+      "seconds": 10.548010589000114,
+      "peak_allocated_bytes": 13957544960,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-29",
+      "seconds": 10.354380998000124,
+      "peak_allocated_bytes": 13957569536,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-30",
+      "seconds": 10.362936073000128,
+      "peak_allocated_bytes": 13957520384,
+      "peak_reserved_bytes": 15319695360,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-31",
+      "seconds": 10.373972883000533,
+      "peak_allocated_bytes": 13957667840,
+      "peak_reserved_bytes": 15321792512,
+      "instrumented": true
+    },
+    {
+      "id": "pilot-32",
+      "seconds": 10.320896821999668,
+      "peak_allocated_bytes": 13957594112,
+      "peak_reserved_bytes": 15321792512,
+      "instrumented": true
+    }
+  ],
+  "artifact_bytes": 386536257
+}

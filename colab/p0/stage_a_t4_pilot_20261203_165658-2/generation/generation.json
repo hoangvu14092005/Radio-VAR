@@ -1,0 +1,10 @@
+{
+  "codec_id": "infinity-2b-reg/d32reg/e7108923/1M/1.0/patchify=False/alt-t4-fp16",
+  "weights": null,
+  "sampling": {
+    "cfg": 3.0,
+    "temperature": 1.0,
+    "top_k": 900,
+    "top_p": 0.97
+  }
+}
