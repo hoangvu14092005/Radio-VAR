@@ -1,6 +1,37 @@
 # Lịch sử và phiên bản tài liệu
 
-**Phiên bản tài liệu / documentation release 1.0.0 · 05/12/2026.** Release đầu tiên có sổ phiên bản đồng bộ, không đồng nghĩa lần đầu dự án có tài liệu. Danh sách máy đọc được nằm trong [documentation_release.json](../manifests/documentation_release.json). Commit Git của release là định danh nội dung; không điền hash commit tự tham chiếu vào file.
+**Phiên bản tài liệu / documentation release 1.2.0 · 05/12/2026.** Release 1.0.0 là lần đầu có sổ phiên bản đồng bộ. Danh sách máy đọc được nằm trong [documentation_release.json](../manifests/documentation_release.json). Commit Git của release là định danh nội dung; không điền hash commit tự tham chiếu vào file.
+
+## Release 1.2.0 — khôi phục pilot và khóa prospective ledger
+
+Theo yêu cầu khôi phục Kaggle, chốt ledger và chạy lại R0; không tự chạy R1. Tải output của phiên clean COMPLETE, không gửi kernel/train mới. Colab chỉ là fallback khi Kaggle không truy cập được; lần này không cần dùng.
+
+| File / nhóm | Thay đổi và lý do | Phiên bản / trạng thái |
+|---|---|---|
+| `src/kmbc/evaluation/rcam_r0.py` | Registry overlay có hash, kiểm tra đúng ID/role/metadata và asset bytes, tách prospective metadata khỏi generated samples | R0 only; không đổi gate full RCAM |
+| `configs/rcam_r0.json` | Thêm private baseline_assets registry | Schema 1, không chứa dữ liệu/secret |
+| `tests/unit/test_rcam_r0.py` | 3 bài mới về overlay, dữ liệu sai/thiếu và planned-vs-actual; tổng 56 test repo | SYNTHETIC TESTS |
+| `reports/rcam_r0_recovery_20261205.md` | Bằng chứng recovery, prospective ledger, R0 rerun và những phần còn thiếu | 1.2.0, recovery evidence |
+| README, chỉ mục, đặc tả, runbook, limitations | Đổi trạng thái mới; raw asset readiness khác numerical post-RGB replay và full data readiness | 1.2.0 |
+| Hai manifests và changelog này | Versions/status/provenance, giữ báo cáo R0 đầu tiên làm snapshot | 1.2.0 |
+
+Không thay baseline key, normalization, carrier, frozen calibration manifests, 376 role assignments hoặc heldout. Dữ liệu tải về, signed download URLs, hashes registry/ledger riêng tư và trace tensors giữ dưới `outputs/`, không lên Git. Prospective 1.832 source groups được đăng ký trước; tất cả vẫn NOT_GENERATED và không mở gate dữ liệu thật. Không coi 64 prompt calibration là 64 Student runs. Báo cáo recovery ghi các kết quả đã kiểm tra; không gộp với watermark/radioactivity efficacy.
+
+## Release 1.1.0 — R0 preflight, dừng trước R1
+
+PR tài liệu #1 đã merge vào main tại `eb1ae0f413b7cf482866282531da1559af6cc25d` theo yêu cầu người dùng. R0 được triển khai/chạy riêng, không khởi chạy R1–R5. Không đổi thiết kế score/loss/kiến trúc V3 hoặc private baseline.
+
+| File / nhóm | Nội dung và lý do | Phiên bản / trạng thái |
+|---|---|---|
+| `src/kmbc/evaluation/rcam_r0.py` | Preflight chỉ đọc: hash/schema/key/profile/pinned sources, split overlap, asset availability, private receipts và điều kiện dừng | R0 implemented; data gate BLOCKED |
+| `configs/rcam_r0.json` | Contract đường dẫn và fingerprints cho pilot đang có; không chứa private key/carrier | Config schema 1 |
+| `tests/unit/test_rcam_r0.py` | 22 bài kiểm tra tính đúng và các trường hợp từ chối; ngăn false PASS khi thiếu dữ liệu hoặc leakage | SYNTHETIC TESTS, PASS |
+| `reports/rcam_r0_20261205.md` | 408 metadata records được bảo vệ, baseline PASS, missing assets/roles và test/resource evidence | 1.1.0, R0_RESULT_BLOCKED |
+| `README.md`, `docs/README.md`, `docs/limitations.md` | Phân biệt preflight R0 đã có với score/fit RCAM chưa triển khai | 1.1.0 |
+| `docs/rcam_lw_reader_v2.md`, `docs/rcam_lw_implementation_plan.md` | Trạng thái R0, lệnh thật, private ledger, source hash và điểm dừng từng bước | 1.1.0 |
+| `manifests/research_inputs.json`, `manifests/documentation_release.json`, changelog này | Inventory/version, R0_PREFLIGHT_ONLY, giữ empirics NOT_EVALUATED | 1.1.0 |
+
+Kết quả: 53 tests pass. R0 runtime exit 2/BLOCKED vì dữ liệu RCAM chưa được phân vai và RGB pilot local chưa đủ để kiểm tra nội dung. Đây là thiếu đầu vào, không phải baseline bị hỏng. Không công bố fingerprints riêng tư hoặc đổi role cũ. Không sử dụng GPU hay bắt đầu pilot Student để gỡ gate.
 
 ## Release 1.0.0 — RCAM-LW Reader-only design
 

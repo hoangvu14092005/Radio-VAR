@@ -1,9 +1,15 @@
 {
-  "document_version": "1.0.0",
+  "document_version": "1.2.0",
   "updated_on": "2026-12-05",
   "design_precedence": "V3 governs the implementation; V2 is provenance. RCAM is a Reader-only candidate documented by the repo specification, not an implemented replacement or permission to run experiments. The supplied proposal is archived source material.",
-  "V2": {"filename": "KMBC_LoRA_Proposal_V2_Revised.docx", "sha256": "007b6b43be2b8dfa9f53abf1df985c8bfa6eac7e3f6bcdb478419a94b15c306"},
-  "V3": {"filename": "Pasted text.txt", "sha256": "b67a7fdc6d3ba7bf93bc092c0fcac5753ff9da5aacc5ceb1839a4512f6ea3b8b"},
+  "V2": {
+    "filename": "KMBC_LoRA_Proposal_V2_Revised.docx",
+    "sha256": "007b6b43be2b8dfa9f53abf1df985c8bfa6eac7e3f6bcdb478419a94b15c306"
+  },
+  "V3": {
+    "filename": "Pasted text.txt",
+    "sha256": "b67a7fdc6d3ba7bf93bc092c0fcac5753ff9da5aacc5ceb1839a4512f6ea3b8b"
+  },
   "RCAM": {
     "filename": "RCAM_Covariance_VAR_Proposal.md",
     "received_on": "2026-12-05",
@@ -14,8 +20,8 @@
     "role": "supplied_design_proposal_not_execution_instruction",
     "repo_specification": "docs/rcam_lw_reader_v2.md",
     "implementation_plan": "docs/rcam_lw_implementation_plan.md",
-    "document_release": "1.0.0",
-    "implementation_status": "NOT_IMPLEMENTED",
+    "document_release": "1.2.0",
+    "implementation_status": "R0_PREFLIGHT_ONLY",
     "empirical_status": "NOT_EVALUATED"
   }
 }
