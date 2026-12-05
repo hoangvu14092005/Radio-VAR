@@ -1,10 +1,10 @@
 # RCAM-LW — đặc tả Reader v2
 
-**Phiên bản tài liệu 1.2.0 · 05/12/2026 · DESIGN_READY, R0_PREFLIGHT_IMPLEMENTED_ONLY.**
+**Phiên bản tài liệu 1.3.0 · 05/12/2026 · DESIGN_READY, R1_PROJECTION_DIAGNOSTICS_PASS.**
 
-Tài liệu này chuyển đề xuất được cung cấp thành contract triển khai cho repo KMBC-LoRA V3. Nó quy định cách xây dựng một Reader ứng viên; không xác nhận RCAM đã được cài đặt hoặc hiệu quả hơn baseline. Xem [kế hoạch từng bước](rcam_lw_implementation_plan.md), [bằng chứng hiện có](../reports/reader_readiness_20261205.md) và [lịch sử thay đổi](documentation_changelog.md).
+Tài liệu này chuyển đề xuất được cung cấp thành contract triển khai cho repo KMBC-LoRA V3. Nó quy định cách xây dựng một Reader ứng viên; adapter/diagnostics R1 đã có, estimator RCAM vẫn chưa được cài đặt và chưa có bằng chứng hiệu quả hơn baseline. Xem [kế hoạch từng bước](rcam_lw_implementation_plan.md), [bằng chứng hiện có](../reports/reader_readiness_20261205.md) và [lịch sử thay đổi](documentation_changelog.md).
 
-[R0 đã được thực hiện](../reports/rcam_r0_20261205.md) bằng công cụ preflight riêng; đây không phải implementation của score/estimator RCAM. Baseline đạt kiểm tra nhưng dữ liệu RCAM chưa sẵn sàng, chưa chuyển R1.
+[R0 đã được thực hiện](../reports/rcam_r0_20261205.md) bằng công cụ preflight riêng; đây không phải implementation của score/estimator RCAM. Baseline đạt kiểm tra nhưng sáu role dữ liệu RCAM mới chưa sẵn sàng. Theo yêu cầu riêng của người dùng, [R1](../reports/rcam_r1_20261205.md) đã re-encode 376 RGB đúng codec và replay PASS; chỉ diagnostics hard32 cũ, không fit estimator hoặc trọng số mới. Dừng trước R2.
 
 [Lần khôi phục R0](../reports/rcam_r0_recovery_20261205.md) bổ sung registry local có hash và ledger prospective. Path overlay không đổi baseline; planned metadata không phải generated samples hoặc Student runs. Raw asset readiness khác numerical Hard Reader replay: trace AR là pre-decode, cần codec re-encode hoặc cache post-RGB để làm R1 đúng baseline. Không nới gate thống kê.
 

@@ -1,5 +1,5 @@
 {
-  "document_version": "1.2.0",
+  "document_version": "1.3.0",
   "updated_on": "2026-12-05",
   "design_precedence": "V3 governs the implementation; V2 is provenance. RCAM is a Reader-only candidate documented by the repo specification, not an implemented replacement or permission to run experiments. The supplied proposal is archived source material.",
   "V2": {
@@ -20,8 +20,10 @@
     "role": "supplied_design_proposal_not_execution_instruction",
     "repo_specification": "docs/rcam_lw_reader_v2.md",
     "implementation_plan": "docs/rcam_lw_implementation_plan.md",
-    "document_release": "1.2.0",
-    "implementation_status": "R0_PREFLIGHT_ONLY",
-    "empirical_status": "NOT_EVALUATED"
+    "document_release": "1.3.0",
+    "implementation_status": "R1_PROJECTION_DIAGNOSTICS_PASS",
+    "empirical_status": "REAL_CLEAN_REENCODE_REPLAY_PASS_IN_SAMPLE_DIAGNOSTICS_ONLY_NO_EFFICACY",
+    "r1_report": "reports/rcam_r1_20261205.md",
+    "empirical_watermark_student_status": "NOT_EVALUATED"
   }
 }
