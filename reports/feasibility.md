@@ -1,5 +1,7 @@
 # KMBC-LoRA V3 · Báo cáo khả thi
 
+**Phiên bản biên tập tài liệu 1.0.0 · 05/12/2026.** Nội dung kết quả dưới đây là snapshot ngày 02/12/2026, không được viết lại thành kết quả mới. Đã có alternate T4 runtime, Stage A và Reader fit sau snapshot; xem [readiness 05/12](reader_readiness_20261205.md). [RCAM-LW](../docs/rcam_lw_reader_v2.md) vẫn là thiết kế chưa thực thi.
+
 **Ngày 02/12/2026 · CONDITIONAL GO**
 
 Tiếp tục kiểm tra kỹ thuật trên máy có CUDA hoạt động. Mã CPU đã chạy, kể cả phép đối chiếu trực tiếp với detector BitMark và bài tập LoRA giả lập. Ba mục tiêu thực nghiệm trên Infinity-2B, gồm dịch chuyển watermark M1, mức sống qua RGB và học lại qua M2, còn chờ dữ liệu thật.

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "document_release": "1.0.0",
+  "date": "2026-12-05",
+  "base_source_revision": "4d718d0d3ce2d9f30692b2da37000146ca1de751",
+  "scope": "RCAM-LW Reader-only specification, implementation instructions, provenance and documentation consistency",
+  "implementation_status": "NOT_IMPLEMENTED",
+  "baseline_policy": "Retain the frozen V3 baseline; no promotion, no new training, no held-out evaluation in this documentation release",
+  "changelog": "docs/documentation_changelog.md",
+  "validation_report": "reports/rcam_documentation_validation_20261205.md",
+  "documents": [
+    {"path": "README.md", "version": "1.0.0", "status": "CURRENT_OVERVIEW"},
+    {"path": "docs/README.md", "version": "1.0.0", "status": "CURRENT_INDEX"},
+    {"path": "docs/rcam_lw_reader_v2.md", "version": "1.0.0", "status": "DESIGN_READY"},
+    {"path": "docs/rcam_lw_implementation_plan.md", "version": "1.0.0", "status": "PLAN_ONLY"},
+    {"path": "docs/architecture.md", "version": "1.0.0", "status": "CURRENT"},
+    {"path": "docs/mathematics.md", "version": "1.0.0", "status": "CURRENT"},
+    {"path": "docs/research_decisions.md", "version": "1.0.0", "status": "CURRENT"},
+    {"path": "docs/experimental_protocol.md", "version": "1.0.0", "status": "CURRENT"},
+    {"path": "docs/limitations.md", "version": "1.0.0", "status": "CURRENT"},
+    {"path": "docs/upstream_audit.md", "version": "1.0.0", "status": "PINNED_SOURCE_AUDIT_WITH_STATUS_NOTE"},
+    {"path": "docs/documentation_changelog.md", "version": "1.0.0", "status": "CURRENT_CHANGELOG"},
+    {"path": "reports/reader_readiness_20261205.md", "version": "1.0.0", "status": "EVIDENCE_SNAPSHOT"},
+    {"path": "reports/rcam_documentation_validation_20261205.md", "version": "1.0.0", "status": "VALIDATION_REPORT"},
+    {"path": "reports/feasibility.md", "version": "1.0.0", "status": "HISTORICAL_2026_12_02_WITH_EDITORIAL_NOTE"},
+    {"path": "colab/p0/README.md", "version": "1.0.0", "status": "HISTORICAL_P0_GUIDE_WITH_STATUS_NOTE"},
+    {"path": "colab/p0/results/README.md", "version": "1.0.0", "status": "HISTORICAL_STAGE0_WITH_STATUS_NOTE"},
+    {"path": "manifests/research_inputs.json", "version": "1.0.0", "status": "CURRENT_PROVENANCE"},
+    {"path": "manifests/documentation_release.json", "version": "1.0.0", "status": "CURRENT_INVENTORY"},
+    {"path": "docs/proposals/RCAM_Covariance_VAR_Proposal.md", "version": "unversioned_as_received", "status": "ARCHIVED_SOURCE_NOT_EXECUTION_INSTRUCTION"}
+  ]
+}

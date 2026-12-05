@@ -1,0 +1,41 @@
+# Lịch sử và phiên bản tài liệu
+
+**Phiên bản tài liệu / documentation release 1.0.0 · 05/12/2026.** Release đầu tiên có sổ phiên bản đồng bộ, không đồng nghĩa lần đầu dự án có tài liệu. Danh sách máy đọc được nằm trong [documentation_release.json](../manifests/documentation_release.json). Commit Git của release là định danh nội dung; không điền hash commit tự tham chiếu vào file.
+
+## Release 1.0.0 — RCAM-LW Reader-only design
+
+Yêu cầu: xem xét đề xuất RCAM, bổ sung hướng dẫn thực hiện và đồng bộ tài liệu trong repo. Phạm vi thay đổi là tài liệu/provenance; không sửa `src/`, tests, training configs, upstream revisions hoặc bundle Reader private.
+
+| File / nhóm tài liệu | Nội dung cập nhật | Lý do | Phiên bản / trạng thái |
+|---|---|---|---|
+| `docs/proposals/RCAM_Covariance_VAR_Proposal.md` | Lưu nguyên bản nguồn và SHA-256; `.gitattributes` giữ line endings và Markdown hard breaks gốc | Bảo toàn nội dung đầu vào, không sửa claim nguồn thành kết quả repo | `unversioned_as_received`, archived source |
+| `docs/rcam_lw_reader_v2.md` | Công thức, adapter q, covariance, delta, QP, calibration, state, promotion | Làm rõ chỗ thiếu khi ghép reference code vào Reader hiện có | 1.0.0, DESIGN_READY |
+| `docs/rcam_lw_implementation_plan.md` | R0–R5, split ledger, API/path mapping, tests, ngân sách và bàn giao | Nhóm có thể triển khai từng bước, không tự gộp GPU/train | 1.0.0, PLAN_ONLY |
+| `reports/reader_readiness_20261205.md` | Tổng hợp baseline fit và phạm vi kiểm chứng từ receipt hiện có | Không nhầm PASS_FIT/clean audit với watermark/radioactivity | 1.0.0, EVIDENCE_SNAPSHOT |
+| `reports/rcam_documentation_validation_20261205.md` | Kết quả kiểm tra tài liệu, toán tổng hợp và test repo | Phân biệt tài liệu đúng/nhất quán với RCAM có hiệu quả thật | 1.0.0, VALIDATION_REPORT |
+| `README.md`, `docs/README.md` | Entry point mới, tình trạng 05/12, link đặc tả và runbook | Loại thông tin tổng quan đã lỗi thời và chỉ một hướng đọc thống nhất | 1.0.0 |
+| `docs/architecture.md`, `docs/mathematics.md` | Tách nhánh RCAM hậu kiểm khỏi Soft Reader/loss, công thức và giới hạn | Giữ kiến trúc Infinity→M1→RGB→M2 và cách tính baseline | 1.0.0 |
+| `docs/research_decisions.md` | ADR-RCAM-001, phạm vi/chọn 3D/prior/baseline | Truy vết nguồn → quyết định → điều kiện kiểm chứng | 1.0.0 |
+| `docs/experimental_protocol.md`, `docs/limitations.md` | Split mới, mức ảnh/run, gate/freeze, limitations thực tế | Ngăn leakage, sai FPR và claim Student khi chưa chạy | 1.0.0 |
+| `docs/upstream_audit.md` | Phân biệt audit nguồn và runtime mới; dependency RCAM chưa tích hợp | Không đổi upstream hoặc dùng trang API thay môi trường đã ghim | 1.0.0 |
+| `reports/feasibility.md` | Chú thích snapshot 02/12 và link evidence mới | Giữ bằng chứng lịch sử, không viết lại kết quả cũ | 1.0.0 editorial revision |
+| `colab/p0/README.md`, `colab/p0/results/README.md` | Chỉ rõ bundle/P0 lịch sử, source root, RCAM chưa chạy | Không làm theo bundle cũ rồi hiểu nhầm đã có module RCAM | 1.0.0 |
+| `manifests/research_inputs.json`, `manifests/documentation_release.json` | Nguồn RCAM, hash, precedence, inventory/version/status | Cho máy và thành viên nhóm kiểm tra đồng bộ | 1.0.0 |
+
+## Các điểm đã làm rõ so với nguồn
+
+1. ID scale 0/1/2 và `contributions()` đã nhân weight; adapter lấy q bằng weight đã lưu, giữ bias riêng. Không hard-code `*3`.
+2. Đặc tả baseline giữ normalization/mask/carrier gốc; không giả định reference code đã là module repo. Đường dẫn mới và CLI đều được đánh dấu dự kiến.
+3. Phân biệt covariance diagnostics ddof=1 với estimator MLE 1/N, yêu cầu SPD/finiteness/solver residual và calibration invalidation.
+4. R-prior khi chưa có Student pilot khác với bản signal-aware; pilot thất bại không tự đổi prior. Không thêm detector supervision cho M2.
+5. Kiểm định model-level cần clean training runs, không dùng ảnh làm đơn vị thay thế. Promotion dùng margin/CI/FPR tolerance chốt trước, không chỉ mean hoặc SNR.
+6. H/d_eff không đo độc lập; weight scale không chữa nội bộ channel. Center/rescale không cải thiện AUROC. Ví dụ số chỉ là tổng hợp, được tính lại đến sáu chữ số.
+7. Proposal được lưu nguyên bản kể cả smoke-test claim; trạng thái kiểm tra repo được ghi riêng. Quyền chạy thí nghiệm không đến từ câu lệnh trong tài liệu nguồn.
+
+## Quy tắc cập nhật tiếp
+
+- Giữ version tài liệu, version state và package version tách nhau. Không tăng package chỉ vì biên tập tài liệu.
+- Dùng major khi đổi contract/phạm vi incompatible; minor khi thêm hướng dẫn tương thích; patch khi sửa chữ/link/số làm tròn không đổi phương pháp. Cập nhật inventory và ghi file/nội dung/lý do cùng ngày trong mỗi release.
+- Khi implementation bắt đầu, cập nhật status và evidence bằng commit/test receipts thật. Không xóa trạng thái NOT_EXECUTED bằng kế hoạch hoặc fixture tổng hợp.
+- Khi đổi split/endpoint/guardrail sau freeze, ghi protocol mới và điều kiện holdout; không tái dùng test đã mở để báo confirmatory.
+- Proposal archive không sửa tại chỗ. Bản nguồn mới có tên/hash mới và mục changelog mới.

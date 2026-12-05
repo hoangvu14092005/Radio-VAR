@@ -1,8 +1,12 @@
 # Radio-VAR · KMBC-LoRA V3
 
+**Phiên bản tài liệu 1.0.0 · 05/12/2026.** [Danh mục tài liệu](docs/README.md) · [Thay đổi và lý do](docs/documentation_changelog.md).
+
 KMBC-LoRA kiểm tra một watermark zero-bit trên Infinity-2B. M1 là mô hình sinh ảnh được gắn LoRA. M2 học từ ảnh RGB M1 và prompt bằng loss sinh ảnh thông thường. Nghiên cứu đo riêng khả năng phát hiện ảnh M1, mức tín hiệu còn sau vòng codec và mức student M2 học lại. Phép so chính ở mức trộn 5% và 10% dùng BitMark và ngân sách chất lượng chung.
 
-**Tình trạng 02/12/2026**. Các bài CPU và đối chiếu detector BitMark đã chạy. Inference Infinity-2B và các thí nghiệm GPU hiện bị chặn ở CUDA preflight. [Báo cáo khả thi](reports/feasibility.md).
+**Tình trạng rà ngày 05/12/2026**. Đã có runtime alternate `alt-t4-fp16`, audit clean 13 scale và Reader A/F0 fit trên scale 0/1/2, giữ 96 đặc trưng. Đây chưa là kết quả so sánh watermark ba scale hoặc radioactivity M2; primary BF16 vẫn cần bằng chứng riêng. [Readiness và số liệu](reports/reader_readiness_20261205.md). [Báo cáo 02/12](reports/feasibility.md) giữ nguyên phạm vi lịch sử.
+
+**Hướng Reader tiếp theo — RCAM-LW**. Đã chuẩn hóa [đặc tả Reader v2](docs/rcam_lw_reader_v2.md) và [hướng dẫn R0–R5](docs/rcam_lw_implementation_plan.md) từ đề xuất được cung cấp. Phương án chỉ điều chỉnh cách tổng hợp ba score, giữ nguyên kiến trúc Infinity → M1 LoRA → RGB → M2, key/carrier và baseline. Chưa có module/CLI RCAM hoặc kết quả cải thiện thực nghiệm. Mỗi bước cần được rà trước khi chuyển tiếp; không chạy gộp train từ danh sách lệnh bên dưới.
 
 ## Bố cục
 
