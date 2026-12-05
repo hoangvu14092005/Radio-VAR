@@ -1,8 +1,8 @@
 # RCAM-LW — hướng dẫn triển khai theo từng bước
 
-**Phiên bản tài liệu 1.0.0 · 05/12/2026 · PLAN_ONLY.**
+**Phiên bản tài liệu 1.1.0 · 05/12/2026 · R0_EXECUTED, R1_NOT_STARTED.**
 
-Đọc [đặc tả](rcam_lw_reader_v2.md) trước khi code. Kế hoạch này không cấp ngân sách GPU mới hoặc cho phép gộp các bước thành một job train. Bản cập nhật hiện tại chỉ hoàn thiện tài liệu. Dùng prefix `R0–R5` để không nhầm với Stage 0–6 cũ hoặc Stage A/B.
+Đọc [đặc tả](rcam_lw_reader_v2.md) trước khi code. Kế hoạch này không cấp ngân sách GPU mới hoặc cho phép gộp các bước thành một job train. Đã có công cụ và [báo cáo R0](../reports/rcam_r0_20261205.md); chưa bắt đầu R1. Dùng prefix `R0–R5` để không nhầm với Stage 0–6 cũ hoặc Stage A/B.
 
 ## 1. Điểm xuất phát và thứ tự
 
@@ -43,7 +43,7 @@ Giữ nguyên threshold=100, bridge_val=100 và validation=32 của baseline; kh
 
 | Bước | Đầu vào | Việc thực hiện | Đầu ra và gate | Trạng thái hiện tại |
 |---|---|---|---|---|
-| R0 | Baseline bundle + proposal + split ledger | Kiểm tra hash, scale order, schema, branch, profile; lập resource plan | `input_contract.json`, `split_audit.json`; không thiếu/mismatch/leakage | Chưa thực thi RCAM |
+| R0 | Baseline bundle + proposal + split ledger | Kiểm tra hash, scale order, schema, branch, profile; lập resource plan | `input_contract.json`, `split_audit.json`; không thiếu/mismatch/leakage | Đã chạy: contract PASS, data readiness BLOCKED; dừng trước R1 |
 | R1 | Bundle chỉ đọc + features hợp lệ | Xuất q chưa weight; replay B0; H/d_eff, covariance và decomposition | `projection_check.json`, diagnostics private; parity và invariants đạt | Chưa có adapter RCAM |
 | R2 | Fixture tổng hợp + q_cov_fit đã duyệt | Ledoit–Wolf, QP, serialization, calibration lifecycle | Unit/integration CPU đạt; `fit_receipt.json`; R-prior nếu chưa có pilot | Chưa có module RCAM |
 | R3 | Pilot run pairs độc lập + cov-fit/development | Fit delta và weights, CI theo run, kiểm tra ổn định; freeze | `frozen_state` + complete provenance; đủ tín hiệu và dữ liệu hoặc INCONCLUSIVE | BLOCKED_NO_STUDENT_PILOT |
@@ -53,6 +53,16 @@ Giữ nguyên threshold=100, bridge_val=100 và validation=32 của baseline; kh
 Mỗi bước ghi input hashes, source revision, start/end, dependencies, resource consumed, output hashes và reason status. Dùng exit/status conventions hiện có: PASS=0, FAIL=1, BLOCKED=2, INCONCLUSIVE=3, NOT_RUN=4. `PASS_CPU`/`PASS_FIT` chỉ là chi tiết phạm vi, không thay thành `PASS_RADIOACTIVITY`. Sau mỗi bước dừng để rà kết quả; không tự nối sang train hoặc mở heldout.
 
 ## 4. Mapping vào repo và dependency
+
+R0 hiện có tại [rcam_r0.py](../src/kmbc/evaluation/rcam_r0.py), config [rcam_r0.json](../configs/rcam_r0.json). Các module score/estimator bên dưới vẫn dự kiến, không nằm trong R0.
+
+```powershell
+python -m kmbc.evaluation.rcam_r0 --config configs/rcam_r0.json --output outputs/rcam_r0/run_20261205
+```
+
+Config chỉ chứa đường dẫn/fingerprint công khai. Cần private baseline artifacts và ledger riêng tại `outputs/rcam_r0/ledger.private.json`, không đưa chúng lên Git. Ledger schema 1 gồm baseline_roles_sha256 (canonical JSON), profile, codec_id và mapping `roles` cho cov_fit/pilot_signal/development/image_calibration/run_calibration/final_test. Ledger hiện ghi sáu role rỗng vì chưa có dữ liệu riêng; không tự lấp bằng holdout baseline. R0 trả exit 2/BLOCKED khi thiếu dữ liệu/lineage, exit 1/FAIL khi sai fingerprint/schema hoặc có overlap. Nó không gọi R1, extractor, score, solver hay GPU.
+
+R0 kiểm tra metadata cả 376 pilot samples và 32 Stage A samples đã dùng chọn scale, chỉ hash RGB có sẵn. Không đọc tensor trace, không tính score trên heldout. Hash/nội dung file đầu vào được kiểm tra giữ nguyên; receipt ghi source revision, module hash và dirty-worktree flag để không nhầm code đang sửa với commit đã khóa. Metadata disjoint không chứng minh near-duplicate/source independence.
 
 | Thành phần | Hiện có | Bổ sung dự kiến |
 |---|---|---|

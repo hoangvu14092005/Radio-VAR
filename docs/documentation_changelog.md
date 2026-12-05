@@ -1,6 +1,22 @@
 # Lịch sử và phiên bản tài liệu
 
-**Phiên bản tài liệu / documentation release 1.0.0 · 05/12/2026.** Release đầu tiên có sổ phiên bản đồng bộ, không đồng nghĩa lần đầu dự án có tài liệu. Danh sách máy đọc được nằm trong [documentation_release.json](../manifests/documentation_release.json). Commit Git của release là định danh nội dung; không điền hash commit tự tham chiếu vào file.
+**Phiên bản tài liệu / documentation release 1.1.0 · 05/12/2026.** Release 1.0.0 là lần đầu có sổ phiên bản đồng bộ. Danh sách máy đọc được nằm trong [documentation_release.json](../manifests/documentation_release.json). Commit Git của release là định danh nội dung; không điền hash commit tự tham chiếu vào file.
+
+## Release 1.1.0 — R0 preflight, dừng trước R1
+
+PR tài liệu #1 đã merge vào main tại `eb1ae0f413b7cf482866282531da1559af6cc25d` theo yêu cầu người dùng. R0 được triển khai/chạy riêng, không khởi chạy R1–R5. Không đổi thiết kế score/loss/kiến trúc V3 hoặc private baseline.
+
+| File / nhóm | Nội dung và lý do | Phiên bản / trạng thái |
+|---|---|---|
+| `src/kmbc/evaluation/rcam_r0.py` | Preflight chỉ đọc: hash/schema/key/profile/pinned sources, split overlap, asset availability, private receipts và điều kiện dừng | R0 implemented; data gate BLOCKED |
+| `configs/rcam_r0.json` | Contract đường dẫn và fingerprints cho pilot đang có; không chứa private key/carrier | Config schema 1 |
+| `tests/unit/test_rcam_r0.py` | 22 bài kiểm tra tính đúng và các trường hợp từ chối; ngăn false PASS khi thiếu dữ liệu hoặc leakage | SYNTHETIC TESTS, PASS |
+| `reports/rcam_r0_20261205.md` | 408 metadata records được bảo vệ, baseline PASS, missing assets/roles và test/resource evidence | 1.1.0, R0_RESULT_BLOCKED |
+| `README.md`, `docs/README.md`, `docs/limitations.md` | Phân biệt preflight R0 đã có với score/fit RCAM chưa triển khai | 1.1.0 |
+| `docs/rcam_lw_reader_v2.md`, `docs/rcam_lw_implementation_plan.md` | Trạng thái R0, lệnh thật, private ledger, source hash và điểm dừng từng bước | 1.1.0 |
+| `manifests/research_inputs.json`, `manifests/documentation_release.json`, changelog này | Inventory/version, R0_PREFLIGHT_ONLY, giữ empirics NOT_EVALUATED | 1.1.0 |
+
+Kết quả: 53 tests pass. R0 runtime exit 2/BLOCKED vì dữ liệu RCAM chưa được phân vai và RGB pilot local chưa đủ để kiểm tra nội dung. Đây là thiếu đầu vào, không phải baseline bị hỏng. Không công bố fingerprints riêng tư hoặc đổi role cũ. Không sử dụng GPU hay bắt đầu pilot Student để gỡ gate.
 
 ## Release 1.0.0 — RCAM-LW Reader-only design
 
