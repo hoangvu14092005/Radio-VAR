@@ -1,8 +1,8 @@
 # RCAM-LW — hướng dẫn triển khai theo từng bước
 
-**Phiên bản tài liệu 1.2.0 · 05/12/2026 · R0_RECOVERY_AUDIT, R1_NOT_STARTED.**
+**Phiên bản tài liệu 1.3.0 · 05/12/2026 · R1_PASS, STOP_BEFORE_R2.**
 
-Đọc [đặc tả](rcam_lw_reader_v2.md) trước khi code. Kế hoạch này không cấp ngân sách GPU mới hoặc cho phép gộp các bước thành một job train. Có [báo cáo R0 ban đầu](../reports/rcam_r0_20261205.md) và [lần khôi phục/chạy lại](../reports/rcam_r0_recovery_20261205.md); chưa bắt đầu R1. Dùng prefix `R0–R5` để không nhầm với Stage 0–6 cũ hoặc Stage A/B.
+Đọc [đặc tả](rcam_lw_reader_v2.md) trước khi code. Kế hoạch này không cấp ngân sách GPU mới hoặc cho phép gộp các bước thành một job train. Có [báo cáo R0 ban đầu](../reports/rcam_r0_20261205.md) và [lần khôi phục/chạy lại](../reports/rcam_r0_recovery_20261205.md); có [R1 PASS](../reports/rcam_r1_20261205.md), dừng trước R2. Dùng prefix `R0–R5` để không nhầm với Stage 0–6 cũ hoặc Stage A/B.
 
 ## 1. Điểm xuất phát và thứ tự
 
@@ -43,8 +43,8 @@ Giữ nguyên threshold=100, bridge_val=100 và validation=32 của baseline; kh
 
 | Bước | Đầu vào | Việc thực hiện | Đầu ra và gate | Trạng thái hiện tại |
 |---|---|---|---|---|
-| R0 | Baseline bundle + proposal + split ledger | Kiểm tra hash, scale order, schema, branch, profile; lập resource plan | `input_contract.json`, `split_audit.json`; không thiếu/mismatch/leakage | Đã chạy: contract PASS, data readiness BLOCKED; dừng trước R1 |
-| R1 | Bundle chỉ đọc + features hợp lệ | Xuất q chưa weight; replay B0; H/d_eff, covariance và decomposition | `projection_check.json`, diagnostics private; parity và invariants đạt | Chưa có adapter RCAM |
+| R0 | Baseline bundle + proposal + split ledger | Kiểm tra hash, scale order, schema, branch, profile; lập resource plan | `input_contract.json`, `split_audit.json`; không thiếu/mismatch/leakage | Contract PASS, full data readiness BLOCKED; giữ snapshot R0 |
+| R1 | Bundle chỉ đọc + features hợp lệ | Xuất q chưa weight; replay B0; H/d_eff, covariance và decomposition | `projection_check.json`, diagnostics private; parity và invariants đạt | PASS: cache 376/376 + replay, diagnostics hard32 in-sample; chưa fit RCAM |
 | R2 | Fixture tổng hợp + q_cov_fit đã duyệt | Ledoit–Wolf, QP, serialization, calibration lifecycle | Unit/integration CPU đạt; `fit_receipt.json`; R-prior nếu chưa có pilot | Chưa có module RCAM |
 | R3 | Pilot run pairs độc lập + cov-fit/development | Fit delta và weights, CI theo run, kiểm tra ổn định; freeze | `frozen_state` + complete provenance; đủ tín hiệu và dữ liệu hoặc INCONCLUSIVE | BLOCKED_NO_STUDENT_PILOT |
 | R4 | Frozen R + calibration mới | Calibrate riêng image/run, đúng key/domain/Reader | `calibration_receipt.json`; kiểm tra độ phân giải alpha và split | NOT_EXECUTED |
@@ -54,7 +54,13 @@ Mỗi bước ghi input hashes, source revision, start/end, dependencies, resour
 
 ## 4. Mapping vào repo và dependency
 
-R0 hiện có tại [rcam_r0.py](../src/kmbc/evaluation/rcam_r0.py), config [rcam_r0.json](../configs/rcam_r0.json). Các module score/estimator bên dưới vẫn dự kiến, không nằm trong R0.
+R1 hiện có adapter/diagnostics [rcam_r1.py](../src/kmbc/evaluation/rcam_r1.py), [checker](../scripts/check_rcam_r1.py), [codec worker tham số hóa](../scripts/reencode_rcam_r1.py) và [tests](../tests/unit/test_rcam_r1.py). R1 dùng cache hậu RGB đã xác minh, giữ frozen normalization/key/weights và chỉ mô tả hard32; không làm estimator R2.
+
+```powershell
+python scripts/check_rcam_r1.py --cache outputs/rcam_r1/result --output outputs/rcam_r1/check
+```
+
+R0 hiện có tại [rcam_r0.py](../src/kmbc/evaluation/rcam_r0.py), config [rcam_r0.json](../configs/rcam_r0.json). Module estimator/state R2 bên dưới vẫn dự kiến, không nằm trong R0/R1.
 
 ```powershell
 python -m kmbc.evaluation.rcam_r0 --config configs/rcam_r0.json --output outputs/rcam_r0/recovered_20261205
@@ -74,10 +80,10 @@ Ledger tách `roles` (dữ liệu thực đã sẵn sàng) với `planned_roles`
 
 | Thành phần | Hiện có | Bổ sung dự kiến |
 |---|---|---|
-| Score baseline | `src/kmbc/reader/hard_reader.py` | Adapter xuất q, không sửa score/manifest gốc |
+| Score baseline | `src/kmbc/reader/hard_reader.py` | R1 đã có `evaluation/rcam_r1.py`, không sửa score/manifest gốc |
 | State | `src/kmbc/reader/serialization.py` schema 1 | Serializer RCAM riêng, schema 1 với method tag và baseline fingerprint |
 | Covariance/solver | NumPy/SciPy trong pyproject | `src/kmbc/reader/rcam_lw.py`; dependency scikit-learn cần khai báo và ghi phiên bản |
-| Diagnostics | Feature/scale audit hiện có | `src/kmbc/evaluation/reader_diagnostics.py` |
+| Diagnostics | Feature/scale audit hiện có | R1 đã có `evaluation/rcam_r1.py`; chưa có estimator |
 | CLI | `src/kmbc/cli.py` | Handler `src/kmbc/evaluation/rcam_cli.py`, config riêng |
 | Test | `tests/unit`, `tests/integration` | Kiểm thử hợp đồng RCAM, không dùng dữ liệu riêng tư làm fixture |
 
@@ -108,7 +114,7 @@ Test repo pass chỉ xác nhận code hiện có, không xác nhận các test R
 
 ## 6. Ngân sách, bảo mật và bàn giao
 
-Đợt tài liệu này dùng CPU để kiểm tra nội dung và chạy test repo, không khởi chạy Kaggle/Colab/train. Ngân sách Kaggle cũ 0 đồng/tối đa 4 GPU-giờ cho pilot hiện hữu không tự mở rộng sang nhiều Student runs. Trước R3, tách chi phí generate, M1, paired M2, calibration và final test; tính theo tổng device-GPU-hours, có cutoff và output resume được. Không hứa đủ model-level FPR 1% trong ngân sách 4 giờ.
+R1 lần này được người dùng giao re-encode riêng: Kaggle Queued đã hủy, Colab T4 hoàn tất 376 ảnh, job 626,175 giây gồm setup worker, encode 414,209 giây; không train. Tổng thời gian allocation gồm idle chưa được đo đầy đủ; người dùng xác nhận runtime đã tự ngắt. Báo cáo R1 phân biệt thời gian job và allocation. Không tự chạy lại GPU hoặc R2. Ngân sách Kaggle cũ 0 đồng/tối đa 4 GPU-giờ cho pilot hiện hữu không tự mở rộng sang nhiều Student runs. Trước R3, tách chi phí generate, M1, paired M2, calibration và final test; tính theo tổng device-GPU-hours, có cutoff và output resume được. Không hứa đủ model-level FPR 1% trong ngân sách 4 giờ.
 
 State/private arrays/checkpoints/RGB/key/directions giữ ngoài Git. Public report ghi aggregate, schema, versions, scope và lỗi; không đưa private manifest/dump vào log. Người bàn giao cung cấp vị trí private artifacts qua kênh được phép, không commit bí mật để người khác replay.
 

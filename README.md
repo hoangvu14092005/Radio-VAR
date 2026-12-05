@@ -1,12 +1,12 @@
 # Radio-VAR · KMBC-LoRA V3
 
-**Phiên bản tài liệu 1.2.0 · 05/12/2026.** [Danh mục tài liệu](docs/README.md) · [Thay đổi và lý do](docs/documentation_changelog.md).
+**Phiên bản tài liệu 1.3.0 · 05/12/2026.** [Danh mục tài liệu](docs/README.md) · [Thay đổi và lý do](docs/documentation_changelog.md).
 
 KMBC-LoRA kiểm tra một watermark zero-bit trên Infinity-2B. M1 là mô hình sinh ảnh được gắn LoRA. M2 học từ ảnh RGB M1 và prompt bằng loss sinh ảnh thông thường. Nghiên cứu đo riêng khả năng phát hiện ảnh M1, mức tín hiệu còn sau vòng codec và mức student M2 học lại. Phép so chính ở mức trộn 5% và 10% dùng BitMark và ngân sách chất lượng chung.
 
 **Tình trạng rà ngày 05/12/2026**. Đã có runtime alternate `alt-t4-fp16`, audit clean 13 scale và Reader A/F0 fit trên scale 0/1/2, giữ 96 đặc trưng. Đây chưa là kết quả so sánh watermark ba scale hoặc radioactivity M2; primary BF16 vẫn cần bằng chứng riêng. [Readiness và số liệu](reports/reader_readiness_20261205.md). [Báo cáo 02/12](reports/feasibility.md) giữ nguyên phạm vi lịch sử.
 
-**Hướng Reader tiếp theo — RCAM-LW**. Có [đặc tả Reader v2](docs/rcam_lw_reader_v2.md), [hướng dẫn R0–R5](docs/rcam_lw_implementation_plan.md) và công cụ R0. [Recovery/R0 rerun](reports/rcam_r0_recovery_20261205.md) lấy đủ 376 pilot PNG/trace, xác minh 408 RGB gồm Stage A và khóa prospective ledger 1.832 group mới. Trước numerical R1 còn cần re-encode RGB đúng codec hoặc cache post-RGB đã xác minh; trace AR không thay được bước này. Full-data gate vẫn BLOCKED vì dữ liệu RCAM mới chưa sinh/train. Chưa chạy R1 hoặc fit/chấm điểm RCAM. Giữ kiến trúc Infinity → M1 LoRA → RGB → M2, key/carrier và baseline; rà từng bước trước khi tiếp tục.
+**Hướng Reader tiếp theo — RCAM-LW**. Có [đặc tả Reader v2](docs/rcam_lw_reader_v2.md), [hướng dẫn R0–R5](docs/rcam_lw_implementation_plan.md) và công cụ R0. [Recovery/R0 rerun](reports/rcam_r0_recovery_20261205.md) lấy đủ 376 pilot PNG/trace, xác minh 408 RGB gồm Stage A và khóa prospective ledger 1.832 group mới. [R1 đã PASS](reports/rcam_r1_20261205.md): Colab re-encode 376/376 RGB bằng đúng codec baseline, cache/parity và frozen anchors đạt; diagnostics chỉ trên hard32 cũ (in-sample). Chưa fit RCAM hoặc trọng số mới; dừng trước R2, chưa train M1/M2. Full-data gate vẫn BLOCKED vì dữ liệu RCAM mới chưa sinh/train. Giữ kiến trúc Infinity → M1 LoRA → RGB → M2, key/carrier và baseline; rà từng bước trước khi tiếp tục.
 
 ## Bố cục
 

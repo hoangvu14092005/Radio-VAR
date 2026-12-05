@@ -1,6 +1,22 @@
 # Lịch sử và phiên bản tài liệu
 
-**Phiên bản tài liệu / documentation release 1.2.0 · 05/12/2026.** Release 1.0.0 là lần đầu có sổ phiên bản đồng bộ. Danh sách máy đọc được nằm trong [documentation_release.json](../manifests/documentation_release.json). Commit Git của release là định danh nội dung; không điền hash commit tự tham chiếu vào file.
+**Phiên bản tài liệu / documentation release 1.3.0 · 05/12/2026.** Release 1.0.0 là lần đầu có sổ phiên bản đồng bộ. Danh sách máy đọc được nằm trong [documentation_release.json](../manifests/documentation_release.json). Commit Git của release là định danh nội dung; không điền hash commit tự tham chiếu vào file.
+
+## Release 1.3.0 — R1 re-encode, replay và diagnostics; dừng trước R2
+
+Người dùng giao R1 riêng: ưu tiên Kaggle, fallback Colab, re-encode đúng 376 RGB bằng codec baseline, kiểm tra và dừng trước R2/M1/M2. Kaggle Queued đã hủy; Colab T4 encode hoàn tất, cache được tải về và kiểm tra độc lập trên CPU. Không đổi thuật toán nhúng, key/carrier, baseline normalization, weights, threshold hoặc ledger.
+
+| File / nhóm | Thay đổi và lý do | Phiên bản / trạng thái |
+|---|---|---|
+| `src/kmbc/evaluation/rcam_r1.py` | Adapter q chia saved weight, replay giữ FP32, energy/covariance/variance diagnostics mô tả | R1 only; không estimator/solver |
+| `scripts/reencode_rcam_r1.py` | Worker VAE-only codec baseline, checkpoint/source/runtime pins và repeat check; private input plan | Tái hiện phương pháp, không chứa private payload |
+| `scripts/check_rcam_r1.py` | Kiểm hash/376 ID/13 binary grids/F0; replay frozen hard32 và threshold100 anchors, không retune | Real cache PASS |
+| `tests/unit/test_rcam_r1.py` | 12 bài tổng hợp: weights không đều, bias, contract rejection, energy/rank và variance invariants | Repo 68 tests PASS |
+| `reports/rcam_r1_20261205.md`, `reports/metrics/rcam_r1_20261205.json` | Bằng chứng thực 376/376, sai số replay, số liệu hard32, resource scope và điểm dừng | 1.3.0, R1_PASS_IN_SAMPLE_ONLY |
+| README, chỉ mục, đặc tả, runbook, limitations | Tách hard32 in-sample khỏi cov-fit/development mới và efficacy | 1.3.0 |
+| Research inputs, release manifest, changelog | Inventory/version/provenance và lý do; giữ R0 reports/ledger làm snapshot | 1.3.0 |
+
+H/d_eff gộp trên chính tập hard-fit gần đều do normalization; không coi đó là xác nhận độc lập. Sáu role RCAM mới vẫn chưa có dữ liệu. Không fit Ledoit–Wolf/weights, không whitening, không mở R2 và không train M1/M2. Private cache/q/z/keys/RGB/temporary URLs vẫn ngoài Git. Handoff private R1 ràng buộc cache/result với baseline và ledger, không sửa frozen ledger để nâng gate R0.
 
 ## Release 1.2.0 — khôi phục pilot và khóa prospective ledger
 
