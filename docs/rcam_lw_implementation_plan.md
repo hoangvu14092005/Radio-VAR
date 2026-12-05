@@ -1,8 +1,8 @@
 # RCAM-LW — hướng dẫn triển khai theo từng bước
 
-**Phiên bản tài liệu 1.1.0 · 05/12/2026 · R0_EXECUTED, R1_NOT_STARTED.**
+**Phiên bản tài liệu 1.2.0 · 05/12/2026 · R0_RECOVERY_AUDIT, R1_NOT_STARTED.**
 
-Đọc [đặc tả](rcam_lw_reader_v2.md) trước khi code. Kế hoạch này không cấp ngân sách GPU mới hoặc cho phép gộp các bước thành một job train. Đã có công cụ và [báo cáo R0](../reports/rcam_r0_20261205.md); chưa bắt đầu R1. Dùng prefix `R0–R5` để không nhầm với Stage 0–6 cũ hoặc Stage A/B.
+Đọc [đặc tả](rcam_lw_reader_v2.md) trước khi code. Kế hoạch này không cấp ngân sách GPU mới hoặc cho phép gộp các bước thành một job train. Có [báo cáo R0 ban đầu](../reports/rcam_r0_20261205.md) và [lần khôi phục/chạy lại](../reports/rcam_r0_recovery_20261205.md); chưa bắt đầu R1. Dùng prefix `R0–R5` để không nhầm với Stage 0–6 cũ hoặc Stage A/B.
 
 ## 1. Điểm xuất phát và thứ tự
 
@@ -57,12 +57,20 @@ Mỗi bước ghi input hashes, source revision, start/end, dependencies, resour
 R0 hiện có tại [rcam_r0.py](../src/kmbc/evaluation/rcam_r0.py), config [rcam_r0.json](../configs/rcam_r0.json). Các module score/estimator bên dưới vẫn dự kiến, không nằm trong R0.
 
 ```powershell
-python -m kmbc.evaluation.rcam_r0 --config configs/rcam_r0.json --output outputs/rcam_r0/run_20261205
+python -m kmbc.evaluation.rcam_r0 --config configs/rcam_r0.json --output outputs/rcam_r0/recovered_20261205
 ```
 
 Config chỉ chứa đường dẫn/fingerprint công khai. Cần private baseline artifacts và ledger riêng tại `outputs/rcam_r0/ledger.private.json`, không đưa chúng lên Git. Ledger schema 1 gồm baseline_roles_sha256 (canonical JSON), profile, codec_id và mapping `roles` cho cov_fit/pilot_signal/development/image_calibration/run_calibration/final_test. Ledger hiện ghi sáu role rỗng vì chưa có dữ liệu riêng; không tự lấp bằng holdout baseline. R0 trả exit 2/BLOCKED khi thiếu dữ liệu/lineage, exit 1/FAIL khi sai fingerprint/schema hoặc có overlap. Nó không gọi R1, extractor, score, solver hay GPU.
 
 R0 kiểm tra metadata cả 376 pilot samples và 32 Stage A samples đã dùng chọn scale, chỉ hash RGB có sẵn. Không đọc tensor trace, không tính score trên heldout. Hash/nội dung file đầu vào được kiểm tra giữ nguyên; receipt ghi source revision, module hash và dirty-worktree flag để không nhầm code đang sửa với commit đã khóa. Metadata disjoint không chứng minh near-duplicate/source independence.
+
+### Khôi phục đường dẫn và đóng băng ledger
+
+Config có đầu vào tùy chọn `baseline_assets`, trỏ tới `outputs/rcam_recovery/restored_registry.private.json`. Registry schema 1 lưu `entries` cho đúng 376 ID/role/group/prompt/seed, codec/profile, đường dẫn tương đối local RGB/trace và SHA-256 của hai file. Ledger giữ `baseline_assets_sha256` để khóa registry. R0 kiểm tra đầy đủ ID/metadata/hash rồi chỉ đổi đường dẫn **trong bộ nhớ**; không sửa ba calibration manifest có đường dẫn Kaggle hoặc bundle baseline.
+
+Ledger tách `roles` (dữ liệu thực đã sẵn sàng) với `planned_roles` (đăng ký trước). Mỗi planned row có `data_status=PLANNED_NOT_GENERATED`, không có đường dẫn RGB/trace hoặc actual training-run ID. R0 rà overlap prospective nhưng không tính các dòng này là dữ liệu fit/calibration/test đã có. Kế hoạch hiện dành 1.832 source-image groups độc lập theo metadata: cov-fit 256, pilot-signal prompts 128, development 128, image-calibration 1.000, run-calibration prompts 64, final-test prompts 256. **64 prompt không phải 64 clean Student runs.** Run budget/power vẫn phải chốt trước các bước dùng Student.
+
+`baseline_replay_assets_ready` chỉ xác nhận raw RGB/trace files đã phục hồi, không xác nhận numerical Hard Reader replay. Trace AR là bit trước decode; cần đúng codec re-encode RGB hoặc cache post-RGB đã xác minh trước hard-feature diagnostics R1. Vì R0 không thực hiện encoding, `hard_rgb_feature_cache_verified=false` và `r1_hard_rgb_replay_status` ghi rõ yêu cầu đó. Không cấp quyền chạy R1 hoặc đổi overall R0 thành PASS khi các role mới chưa có dữ liệu. Người dùng rà báo cáo rồi mới giao bước sau.
 
 | Thành phần | Hiện có | Bổ sung dự kiến |
 |---|---|---|

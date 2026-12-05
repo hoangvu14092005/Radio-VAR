@@ -1,6 +1,21 @@
 # Lịch sử và phiên bản tài liệu
 
-**Phiên bản tài liệu / documentation release 1.1.0 · 05/12/2026.** Release 1.0.0 là lần đầu có sổ phiên bản đồng bộ. Danh sách máy đọc được nằm trong [documentation_release.json](../manifests/documentation_release.json). Commit Git của release là định danh nội dung; không điền hash commit tự tham chiếu vào file.
+**Phiên bản tài liệu / documentation release 1.2.0 · 05/12/2026.** Release 1.0.0 là lần đầu có sổ phiên bản đồng bộ. Danh sách máy đọc được nằm trong [documentation_release.json](../manifests/documentation_release.json). Commit Git của release là định danh nội dung; không điền hash commit tự tham chiếu vào file.
+
+## Release 1.2.0 — khôi phục pilot và khóa prospective ledger
+
+Theo yêu cầu khôi phục Kaggle, chốt ledger và chạy lại R0; không tự chạy R1. Tải output của phiên clean COMPLETE, không gửi kernel/train mới. Colab chỉ là fallback khi Kaggle không truy cập được; lần này không cần dùng.
+
+| File / nhóm | Thay đổi và lý do | Phiên bản / trạng thái |
+|---|---|---|
+| `src/kmbc/evaluation/rcam_r0.py` | Registry overlay có hash, kiểm tra đúng ID/role/metadata và asset bytes, tách prospective metadata khỏi generated samples | R0 only; không đổi gate full RCAM |
+| `configs/rcam_r0.json` | Thêm private baseline_assets registry | Schema 1, không chứa dữ liệu/secret |
+| `tests/unit/test_rcam_r0.py` | 3 bài mới về overlay, dữ liệu sai/thiếu và planned-vs-actual; tổng 56 test repo | SYNTHETIC TESTS |
+| `reports/rcam_r0_recovery_20261205.md` | Bằng chứng recovery, prospective ledger, R0 rerun và những phần còn thiếu | 1.2.0, recovery evidence |
+| README, chỉ mục, đặc tả, runbook, limitations | Đổi trạng thái mới; raw asset readiness khác numerical post-RGB replay và full data readiness | 1.2.0 |
+| Hai manifests và changelog này | Versions/status/provenance, giữ báo cáo R0 đầu tiên làm snapshot | 1.2.0 |
+
+Không thay baseline key, normalization, carrier, frozen calibration manifests, 376 role assignments hoặc heldout. Dữ liệu tải về, signed download URLs, hashes registry/ledger riêng tư và trace tensors giữ dưới `outputs/`, không lên Git. Prospective 1.832 source groups được đăng ký trước; tất cả vẫn NOT_GENERATED và không mở gate dữ liệu thật. Không coi 64 prompt calibration là 64 Student runs. Báo cáo recovery ghi các kết quả đã kiểm tra; không gộp với watermark/radioactivity efficacy.
 
 ## Release 1.1.0 — R0 preflight, dừng trước R1
 

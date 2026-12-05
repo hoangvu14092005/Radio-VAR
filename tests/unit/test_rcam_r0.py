@@ -6,7 +6,8 @@ import shutil
 import pytest
 
 from kmbc.evaluation.rcam_r0 import (
-    BASELINE_COUNTS, R0Error, audit_bundle, audit_splits, canonical_hash, file_hash, main, run_r0,
+    BASELINE_COUNTS, R0Error, audit_bundle, audit_splits, bind_recovered_assets,
+    audit_planned_roles, canonical_hash, file_hash, main, run_r0,
 )
 from kmbc.reader.projection import projection
 
@@ -190,6 +191,8 @@ def test_r0_writes_private_blocked_receipts_without_advancing(r0_case):
     assert result["status"] == "BLOCKED" and result["baseline_contract_status"] == "PASS"
     assert result["input_files_unchanged"] is True
     assert result["next_stage_executed"] is False
+    assert result["hard_rgb_feature_cache_verified"] is False
+    assert result["r1_hard_rgb_replay_status"] == "REENCODE_OR_VERIFIED_POST_RGB_CACHE_REQUIRED"
     assert result["automatic_stage_transition"] is False
     assert (root / "outputs/r0/input_contract.json").exists()
     assert (root / "outputs/r0/split_audit.json").exists()
@@ -219,3 +222,43 @@ def test_r0_detects_a_file_changed_while_auditing(r0_case, monkeypatch):
     monkeypatch.setattr("kmbc.evaluation.rcam_r0.audit_splits", changing)
     result = run_r0(root / "config.json", root / "outputs/changed")
     assert result["status"] == "FAIL" and result["reason"] == "INPUT_CHANGED_DURING_AUDIT"
+
+
+def test_recovery_overlay_binds_exact_metadata_and_preserves_original_files(tmp_path):
+    protected = {"hard": [row(1)]}
+    rgb = tmp_path / "fixture.png"
+    codes = tmp_path / "fixture.pt"
+    rgb.write_bytes(b"synthetic PNG bytes")
+    codes.write_bytes(b"synthetic trace bytes")
+    entry = {**row(1), "role": "hard", "codec_id": "fixture", "profile": "fixture",
+             "rgb": rgb.name, "codes": codes.name,
+             "rgb_sha256": file_hash(rgb), "codes_sha256": file_hash(codes)}
+    registry = tmp_path / "registry.private.json"
+    save(registry, {"schema_version": 1, "entries": [entry]})
+    watched = bind_recovered_assets(protected, registry, expected_codec="fixture", expected_profile="fixture")
+    assert protected["hard"][0]["rgb"] == str(rgb)
+    assert len(watched) == 2 and rgb.read_bytes() == b"synthetic PNG bytes"
+    codes.write_bytes(b"tampered")
+    with pytest.raises(R0Error, match="RECOVERED_ASSET_HASH"):
+        bind_recovered_assets({"hard": [row(1)]}, registry, expected_codec="fixture", expected_profile="fixture")
+
+
+def test_recovery_rejects_missing_rows_and_wrong_prompt(tmp_path):
+    p = tmp_path / "registry.private.json"
+    save(p, {"schema_version": 1, "entries": []})
+    with pytest.raises(R0Error, match="RECOVERED_IDS"):
+        bind_recovered_assets({"hard": [row(1)]}, p, expected_codec="f", expected_profile="f")
+    save(p, {"schema_version": 1, "entries": [{**row(1), "prompt": "wrong", "role": "hard"}]})
+    with pytest.raises(R0Error, match="RECOVERED_METADATA"):
+        bind_recovered_assets({"hard": [row(1)]}, p, expected_codec="f", expected_profile="f")
+
+
+def test_planned_roles_do_not_become_available_generated_data():
+    result = audit_planned_roles({"hard": [row(1)]}, {
+        "cov_fit": [row(2, data_status="PLANNED_NOT_GENERATED")]})
+    assert result["status"] == "PASS_METADATA_ONLY"
+    assert result["planned_counts"]["cov_fit"] == 1
+    assert result["available_generated_samples"] == 0
+    with pytest.raises(R0Error, match="PLANNED_ROLE_OVERLAP"):
+        audit_planned_roles({"hard": [row(1)]}, {
+            "cov_fit": [row(2, group="group-1", data_status="PLANNED_NOT_GENERATED")]})

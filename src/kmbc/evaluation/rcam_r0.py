@@ -207,6 +207,45 @@ def git(root, *args):
     return subprocess.check_output(["git", "-C", str(root), *args], text=True).strip()
 
 
+def bind_recovered_assets(protected, registry_path, *, expected_codec, expected_profile):
+    """Apply a verified local path overlay without changing frozen manifests."""
+    registry_path = Path(registry_path)
+    registry = read_json(registry_path)
+    require(registry["schema_version"] == 1, "RECOVERY_SCHEMA")
+    entries = registry["entries"]
+    expected = {r["id"]: (role, r) for role, rows in protected.items() for r in rows}
+    require(len(entries) == len(expected)
+            and {r["id"] for r in entries} == set(expected), "RECOVERED_IDS")
+    watched = {}
+    for entry in entries:
+        role, row = expected[entry["id"]]
+        require(entry["role"] == role and all(entry[k] == row[k] for k in ("group", "prompt", "seed")),
+                "RECOVERED_METADATA")
+        require(entry["codec_id"] == expected_codec and entry["profile"] == expected_profile,
+                "RECOVERED_PROFILE")
+        for field in ("rgb", "codes"):
+            path = child_path(registry_path.parent, entry[field])
+            require(path.is_file() and file_hash(path) == entry[field+"_sha256"], "RECOVERED_ASSET_HASH")
+            row[field] = str(path)
+            watched["recovered/"+entry["id"]+"/"+field] = path
+        row["rgb_sha256"] = entry["rgb_sha256"]
+    return watched
+
+
+def audit_planned_roles(protected, planned):
+    """Plans reserve metadata only; they never satisfy available-data gates."""
+    for rows in planned.values():
+        for row in rows:
+            require(row.get("data_status") == "PLANNED_NOT_GENERATED", "PLANNED_DATA_STATUS")
+            require(not row.get("rgb") and not row.get("codes") and not row.get("training_run_id"),
+                    "PLANNED_ROLE_HAS_ACTUAL_ASSETS")
+    result = audit_splits(protected, planned)
+    require(result["overlap_count"] == 0, "PLANNED_ROLE_OVERLAP")
+    return {"status": "PASS_METADATA_ONLY", "planned_counts": result["rcam_role_counts"],
+            "available_generated_samples": 0, "overlap_count": 0,
+            "scope": "prospective metadata registration, not generated data or training evidence"}
+
+
 def run_r0(config_path, output):
     """Run one R0 audit and write private receipts. No automatic next stage."""
     started = datetime.now(timezone.utc).isoformat()
@@ -295,6 +334,16 @@ def run_r0(config_path, output):
         require(ledger["schema_version"] == 1 and ledger["baseline_roles_sha256"] == canonical_hash(roles), "LEDGER_BASELINE")
         require(ledger["profile"] == config["expected_profile"]
                 and ledger["codec_id"] == config["expected_codec"], "LEDGER_PROFILE")
+        if "baseline_assets" in paths:
+            require(snapshots["baseline_assets"] == ledger["baseline_assets_sha256"], "RECOVERY_REGISTRY_HASH")
+            assets = bind_recovered_assets(protected, paths["baseline_assets"],
+                                          expected_codec=config["expected_codec"],
+                                          expected_profile=config["expected_profile"])
+            for name, path in assets.items():
+                watched[name] = path
+                snapshots[name] = file_hash(path)
+            contract["recovered_assets"] = {"status": "PASS", "samples": len(assets)//2,
+                                            "registry_sha256": snapshots["baseline_assets"]}
         new_roles = deepcopy(ledger["roles"])
         for rows in new_roles.values():
             for row in rows:
@@ -311,6 +360,8 @@ def run_r0(config_path, output):
                 row["rgb"] = str((p.parent / row["rgb"]).resolve())
             protected["stage_a_selection"] = stage_a
         split = audit_splits(protected, new_roles)
+        if "planned_roles" in ledger:
+            split["prospective_ledger"] = audit_planned_roles(protected, ledger["planned_roles"])
         split["stage_a_protected_count"] = len(stage_a)
         split["existing_pilot_role_counts"] = {k: len(v) for k, v in roles.items()}
         split.update(schema_version=1, baseline_roles_sha256=canonical_hash(roles),
@@ -340,6 +391,14 @@ def run_r0(config_path, output):
                "implementation_sha256": contract["implementation_sha256"],
                "worktree_dirty": contract["worktree_dirty"],
                "resource_plan": {"device": "cpu", "gpu_hours": 0, "cost_vnd": 0}}
+    summary["baseline_replay_assets_ready"] = bool(
+        unchanged is True and status != "FAIL" and contract["status"] == "PASS"
+        and contract.get("recovered_assets", {}).get("status") == "PASS"
+        and split.get("baseline_metadata_disjoint") is True)
+    # Original AR traces contain pre-decode bits, not RGB re-encoded hard features.
+    # File restoration must never be reported as numerical Hard Reader replay.
+    summary["hard_rgb_feature_cache_verified"] = False
+    summary["r1_hard_rgb_replay_status"] = "REENCODE_OR_VERIFIED_POST_RGB_CACHE_REQUIRED"
     for name, data in (("input_contract", contract), ("split_audit", split), ("resource_plan", resources)):
         write_json(output / (name+".json"), data, private=True)
     summary["output_hashes"] = {name: file_hash(output / (name+".json"))
