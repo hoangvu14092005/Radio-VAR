@@ -1,1 +1,3 @@
 *.sh text eol=lf
+# Preserve original bytes and the proposal's intentional Markdown hard breaks.
+docs/proposals/RCAM_Covariance_VAR_Proposal.md -text whitespace=-blank-at-eol

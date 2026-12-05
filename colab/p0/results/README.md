@@ -1,5 +1,7 @@
 # Stage 0 · T4 fallback artifacts
 
+**Documentation version 1.0.0 · 2026-12-05.** The artifact descriptions below retain their original scope. For later Stage A/Reader-fit evidence and its limits, see [Reader readiness](../../../reports/reader_readiness_20261205.md). [RCAM-LW](../../../docs/rcam_lw_reader_v2.md) is a planned Reader comparison, not an outcome of these runtime/training smoke artifacts.
+
 These are exploratory `alt-t4-fp16` artifacts from Google Colab, not primary BF16 benchmark results.
 
 ## Runtime smoke (`stage0_alt_t4_runtime/`)

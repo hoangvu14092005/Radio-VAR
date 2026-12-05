@@ -1,5 +1,7 @@
 # KMBC-LoRA P0 trên Google Colab
 
+**Phiên bản tài liệu 1.0.0 · 05/12/2026.** Đây là hướng dẫn P0 và bundle lịch sử, không phải đường chạy RCAM. Source chính nằm ở gốc repo; không sửa bản source đóng gói rồi coi là đã cập nhật root. [Readiness hiện có](../../reports/reader_readiness_20261205.md) · [Kế hoạch RCAM từng bước](../../docs/rcam_lw_implementation_plan.md). RCAM chưa có CLI; không chạy lại notebook hoặc train để áp dụng một cập nhật tài liệu.
+
 ## Tệp cần tải lên
 
 - `01_p0_audit_colab.ipynb` — notebook Colab.

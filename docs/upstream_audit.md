@@ -1,5 +1,9 @@
 # Kiểm toán upstream
 
+**Phiên bản tài liệu 1.0.0 · 05/12/2026.** Bảng audit nguồn bên dưới giữ phạm vi revision đã ghim; [readiness](../reports/reader_readiness_20261205.md) bổ sung bằng chứng alternate runtime phát sinh sau báo cáo ban đầu.
+
+RCAM-LW không thay các upstream revisions hoặc tokenizer. Nó là [ứng viên Reader riêng](rcam_lw_reader_v2.md); tham khảo scikit-learn không đồng nghĩa dependency hoặc module đã được tích hợp. Phiên bản dependency thực tế phải được ghi khi triển khai, không lấy trang tài liệu `stable` thay cho lock môi trường.
+
 Các checkout sạch được ghim trong [upstream_revisions.json](../manifests/upstream_revisions.json). Bảng dưới đây dựa trên mã nguồn ở đúng revision. Cột runtime cần một lần chạy thật với checkpoint.
 
 | Hạng mục | Hàm và hành vi đã đối chiếu |
