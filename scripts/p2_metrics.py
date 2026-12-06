@@ -355,6 +355,15 @@ def main():
         raise ValueError("Phase 2 requires the six preregistered transforms in order")
     declared = config["configs"]
     enabled = config.get("enabled_configs", list(declared))
+    execution = load_json(root / "execution.json")
+    expected_variants = len(ledger) + len(roles["eval"]) * len(enabled)
+    if (execution.get("status") != "COMPLETE"
+            or execution.get("completed_variants") != expected_variants
+            or execution.get("total_variants") != expected_variants
+            or execution.get("compute_device") != "cuda"
+            or execution.get("training_authorized") is not False
+            or execution.get("optimizer_steps") != 0):
+        raise ValueError("Expected a complete CUDA-only generation receipt with zero optimizer steps")
     configs = args.configs or enabled
     if not configs or len(configs) != len(set(configs)) or not set(configs) <= set(enabled):
         raise ValueError("Select distinct configurations enabled in the frozen worker config")
@@ -385,8 +394,14 @@ def main():
 
     phase_matrix = {"F2_s12_norm", "F2_s2_s12_norm", "HYBRID_F1s2_F2s12", "F3_s2_s12_norm"}
     decision = select(results, configs, set(configs) == phase_matrix)
-    decision.update(device=torch.cuda.get_device_name(), identity=identity,
-                    ledger_sha256=hashlib.sha256(ledger_path.read_bytes()).hexdigest())
+    protocol = Path(__file__).resolve().parents[1] / "docs/p2_evaluation_protocol.md"
+    decision.update(
+        device=torch.cuda.get_device_name(), identity=identity,
+        generation_revision=execution["source_revision"], optimizer_steps=execution["optimizer_steps"],
+        ledger_sha256=hashlib.sha256(ledger_path.read_bytes()).hexdigest(),
+        protocol_sha256=hashlib.sha256(protocol.read_bytes()).hexdigest(),
+        metrics_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+    )
     pd.DataFrame(metrics).to_csv(root / "metrics_summary.csv", index=False)
     pd.DataFrame(dims).to_csv(root / "dim_balance_summary.csv", index=False)
     pd.DataFrame(scores).to_parquet(root / "per_image_scores.parquet", index=False)
