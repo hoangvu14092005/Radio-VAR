@@ -58,7 +58,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, required=True)
     parser.add_argument('--deadline', type=float, required=True, help='Absolute UTC unix seconds')
-    parser.add_argument('--persistent-dir', type=Path, help='Private mounted Drive experiment directory')
+    parser.add_argument('--persistent-dir', type=Path, help='Private experiment directory for resume state')
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--provision-only', action='store_true')
     mode.add_argument('--fetch-only', action='store_true', help=argparse.SUPPRESS)
@@ -85,15 +85,17 @@ def main():
     if args.provision_only:
         provision(root, run, args.deadline)
         return 0
-    drive = Path('/content/drive/MyDrive')
-    if args.persistent_dir is None or not Path('/content/drive').is_mount():
-        parser.error('A private, mounted Google Drive directory is required')
+    if args.persistent_dir is None:
+        parser.error('Specify the private experiment directory with --persistent-dir')
     output = args.persistent_dir.resolve()
-    if drive.resolve() not in output.parents:
-        parser.error('Use a private subdirectory of /content/drive/MyDrive')
-    output.mkdir(parents=True, exist_ok=True)
+    drive = Path('/content/drive')
+    if drive in output.parents and not drive.is_mount():
+        parser.error('The selected Drive path is not mounted')
+    if output == root or root in output.parents:
+        parser.error('Use a separate private directory outside the source checkout')
+    output.mkdir(parents=True, exist_ok=True, mode=0o700)
     if args.generate:
-        return run(sys.executable, '-u', root / 'scripts/run_p2_word.py', '--root', root,
+        return run(sys.executable, '-u', root / 'scripts/p2_generate.py', '--root', root,
                    '--out', output, '--deadline', str(int(args.deadline) - 30), check=False).returncode
     return run(sys.executable, '-u', root / 'scripts/p2_metrics.py', '--output', output).returncode
 
