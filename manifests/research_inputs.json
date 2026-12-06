@@ -1,5 +1,5 @@
 {
-  "document_version": "1.4.0",
+  "document_version": "1.5.0",
   "updated_on": "2026-12-06",
   "design_precedence": "V3 governs the implementation; V2 is provenance. RCAM is a Reader-only candidate documented by the repo specification, not an implemented replacement or permission to run experiments. The supplied proposal is archived source material.",
   "V2": {
@@ -40,5 +40,24 @@
     "producer_source_revision": "NOT_PROVIDED",
     "same_cohort_as_stage_a": "NOT_INDEPENDENTLY_VERIFIED",
     "document_release": "1.4.0"
+  },
+  "embedding_sanity": {
+    "protocol_id": "embedding-sanity-f1-s2-gpu-v2-20261206",
+    "document_release": "1.5.0",
+    "protocol": "docs/embedding_sanity_protocol.md",
+    "report": "reports/embedding_sanity_20261206.md",
+    "config": "configs/sanity_embedding_gpu_v2.json",
+    "M1_training_allowed": false,
+    "M2_training_allowed": false,
+    "R2_started": false,
+    "evidence_policy": "Use execution receipts; separate local synthetic probes, full-AR RGB intervention and shadow-head scope",
+    "compute_device": "cuda",
+    "numerical_cpu_fallback_allowed": false,
+    "prior_CPU_tests": "HISTORICAL_BEFORE_GPU_ONLY_REQUEST",
+    "execution_status": "COMPLETE",
+    "numerical_status": "PASS",
+    "configuration_approved": false,
+    "public_metrics": "reports/metrics/embedding_sanity_20261206.json",
+    "private_archive_local_retrieval": "VERIFIED_90_MEMBERS_ENCRYPTED_BACKUP"
   }
 }

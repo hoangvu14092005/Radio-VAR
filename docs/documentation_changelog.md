@@ -1,6 +1,26 @@
 # Lịch sử và phiên bản tài liệu
 
-**Phiên bản tài liệu / documentation release 1.4.0 · 06/12/2026.** Release 1.0.0 là lần đầu có sổ phiên bản đồng bộ. Danh sách máy đọc được nằm trong [documentation_release.json](../manifests/documentation_release.json). Commit Git của release là định danh nội dung; không điền hash commit tự tham chiếu vào file.
+**Phiên bản tài liệu / documentation release 1.5.0 · 06/12/2026.** Release 1.0.0 là lần đầu có sổ phiên bản đồng bộ. Danh sách máy đọc được nằm trong [documentation_release.json](../manifests/documentation_release.json). Commit Git của release là định danh nội dung; không điền hash commit tự tham chiếu vào file.
+
+## Release 1.5.0 — sanity embedding/gradient và đồng bộ RCAM plan
+
+Người dùng giao rà tham số, phân tích các họ nhúng, triển khai sanity trên Colab và đồng bộ `rcam_lw_implementation_plan.md`; M1/M2 vẫn khóa đến xác nhận chính thức. Có yêu cầu tạm dừng để restart ChatGPT rồi tiếp tục; không coi pause là hủy công việc.
+
+| File / nhóm | Thay đổi và lý do | Phạm vi |
+|---|---|---|
+| `configs/sanity_embedding_v1.json` | Chốt feature/scale/dose/prompt roles/seeds/gates/cutoff trước khi xem kết quả | Inference pilot v1; không training config |
+| `evaluation/embedding_sanity.py`, 11 tests mới | F1 log-odds gradient guidance, F0–F3 expectations, closed-form/finite difference/zero/stationary/invalid input checks | Không optimizer, không sửa baseline |
+| Colab bootstrap/worker/checker scripts | Pinned source/checkpoint runtime, fresh split, paired hard RGB, gradient probe, bounded resources và receipts | Sanity riêng; head-only scope ghi rõ |
+| `docs/embedding_sanity_protocol.md` | Tính hợp lệ tham số, lựa chọn triển khai, expected stability/performance, acceptance và failure gates | Protocol GPU-v2; v1 giữ làm lịch sử |
+| `reports/embedding_sanity_20261206.md` | CPU numerical results và actual Colab status, không trộn synthetic/runtime evidence | Evidence report cập nhật theo receipts |
+| `docs/rcam_lw_implementation_plan.md` | Tách sanity F1 mới khỏi RCAM F0 R0–R5; giải thích cờ R0 lịch sử khác R1 PASS hiện có | R2 vẫn chưa chạy |
+| README/index/experimental protocol/limitations/manifests | Đồng bộ F1 s2 trước, F2 s12 challenger, no-training gate, links/version | 1.5.0 |
+
+Yêu cầu GPU-only mới thay backend v1 bằng v2: T5 forward/features/MC/gradient/metrics dùng CUDA, không fallback CPU. Bootstrap và receipt checker đã đồng bộ; bootstrap từ chối ghi đè attempt cũ. Kết quả CPU được giữ nhãn lịch sử.
+
+Evidence cuối: CUDA-v2 16 cặp COMPLETE/exit0, 12 CUDA tests PASS, numerical/replay PASS; .25 có 6/8 post-RGB shift dương nhưng specificity chỉ1/8 và PSNR~16 dB. Quyết định chưa duyệt training/config. Thêm public aggregate receipt; private archive đã tải và kiểm tra đủ 90 file.
+
+Đổi thứ tự ứng viên không đổi baseline. Không dùng heldout cũ để tune feature/key/dose. Kappa .25/.5 là log-odds bound, không phải margin/learning rate. Head shadow gradient không chứng minh full Transformer/G3; 8 eval groups không đủ FPR1%. Chỉ báo actual execution đã đọc được receipt, không lấy ô notebook Executing làm bằng chứng hoàn tất.
 
 ## Release 1.4.0 — nhập feature comparison và cập nhật sanity protocol
 
@@ -101,3 +121,5 @@ Yêu cầu: xem xét đề xuất RCAM, bổ sung hướng dẫn thực hiện v
 - Khi implementation bắt đầu, cập nhật status và evidence bằng commit/test receipts thật. Không xóa trạng thái NOT_EXECUTED bằng kế hoạch hoặc fixture tổng hợp.
 - Khi đổi split/endpoint/guardrail sau freeze, ghi protocol mới và điều kiện holdout; không tái dùng test đã mở để báo confirmatory.
 - Proposal archive không sửa tại chỗ. Bản nguồn mới có tên/hash mới và mục changelog mới.
+
+**Cập nhật 1.5.1** · Đã sao lưu đủ 90 file, bổ sung biểu đồ và thứ tự chuẩn bị M1/M2 trong [tổng hợp dự án](../reports/project_status_20261206.md).
