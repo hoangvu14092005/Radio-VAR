@@ -18,7 +18,7 @@ Người dùng giao rà tham số, phân tích các họ nhúng, triển khai sa
 
 Yêu cầu GPU-only mới thay backend v1 bằng v2: T5 forward/features/MC/gradient/metrics dùng CUDA, không fallback CPU. Bootstrap và receipt checker đã đồng bộ; bootstrap từ chối ghi đè attempt cũ. Kết quả CPU được giữ nhãn lịch sử.
 
-Evidence cuối: CUDA-v2 16 cặp COMPLETE/exit0, 12 CUDA tests PASS, numerical/replay PASS; .25 có 6/8 post-RGB shift dương nhưng specificity chỉ1/8 và PSNR~16 dB. Quyết định chưa duyệt training/config. Thêm public aggregate receipt; private archive vẫn chờ tải về trước ngắt runtime.
+Evidence cuối: CUDA-v2 16 cặp COMPLETE/exit0, 12 CUDA tests PASS, numerical/replay PASS; .25 có 6/8 post-RGB shift dương nhưng specificity chỉ1/8 và PSNR~16 dB. Quyết định chưa duyệt training/config. Thêm public aggregate receipt; private archive đã tải và kiểm tra đủ 90 file.
 
 Đổi thứ tự ứng viên không đổi baseline. Không dùng heldout cũ để tune feature/key/dose. Kappa .25/.5 là log-odds bound, không phải margin/learning rate. Head shadow gradient không chứng minh full Transformer/G3; 8 eval groups không đủ FPR1%. Chỉ báo actual execution đã đọc được receipt, không lấy ô notebook Executing làm bằng chứng hoàn tất.
 
@@ -121,3 +121,5 @@ Yêu cầu: xem xét đề xuất RCAM, bổ sung hướng dẫn thực hiện v
 - Khi implementation bắt đầu, cập nhật status và evidence bằng commit/test receipts thật. Không xóa trạng thái NOT_EXECUTED bằng kế hoạch hoặc fixture tổng hợp.
 - Khi đổi split/endpoint/guardrail sau freeze, ghi protocol mới và điều kiện holdout; không tái dùng test đã mở để báo confirmatory.
 - Proposal archive không sửa tại chỗ. Bản nguồn mới có tên/hash mới và mục changelog mới.
+
+**Cập nhật 1.5.1** · Đã sao lưu đủ 90 file, bổ sung biểu đồ và thứ tự chuẩn bị M1/M2 trong [tổng hợp dự án](../reports/project_status_20261206.md).

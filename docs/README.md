@@ -23,3 +23,5 @@
 V3 chi phối implementation toàn hệ thống; V2 là nguồn gốc thiết kế. Proposal RCAM mới là tài liệu đầu vào. [Bản gốc lưu trữ](proposals/RCAM_Covariance_VAR_Proposal.md) giữ nguyên bytes để truy xuất nguồn; các câu yêu cầu chạy/triển khai và claim test trong đó không phải lệnh thực thi hoặc kết quả repo. Đặc tả và runbook đã đối chiếu code là hướng dẫn áp dụng RCAM cho repo.
 
 Reader v2 là tên **ứng viên thiết kế**. Phiên bản tài liệu không đổi package version 0.1.0 hoặc baseline serialization version 1. Đã có preflight R0 và adapter/diagnostics R1; cache hậu RGB 376 ảnh và replay baseline đã kiểm tra PASS. Estimator/solver RCAM từ R2 vẫn chưa triển khai/chạy. Baseline tiếp tục mặc định; diagnostics hard32 là in-sample, chưa có bằng chứng cải thiện Student thật. Dừng trước R2 và chưa train M1/M2.
+
+**Cập nhật 1.5.1** · Đã sao lưu đủ 90 file, bổ sung biểu đồ và thứ tự chuẩn bị M1/M2 trong [tổng hợp dự án](../reports/project_status_20261206.md).

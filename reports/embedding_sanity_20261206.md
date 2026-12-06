@@ -45,7 +45,7 @@ Worker thực thi commit `b095677d7cc872d3f31538f620c9dc73b420e8ec`, kết thúc
 
 GPU được cấp từ khoảng **13:25**, nên allocation đến lúc worker hoàn tất đã khoảng **64 phút**, gồm tải/checkpoints, v1 lỗi/dừng, idle và chuyển backend. Mục tiêu 1 giờ của lượt đầu đã vượt; không trình bày config `max_device_gpu_hours=1` như cơ chế cưỡng chế hoặc số đo thực. Trần người dùng trước đó 4 GPU-giờ/0 đồng vẫn là giới hạn ngoài; không mở thêm GPU hoặc trả phí. Thời điểm kết thúc allocation phải cập nhật sau sao lưu/ngắt runtime.
 
-Đã kiểm lại **8 hash input baseline/ledger/heldout local không đổi** bằng file I/O; không tính score CPU. Checkpoint/source kiểm bởi runtime pinned manifest. Public metrics là bản chép các aggregate đọc từ Colab UI; raw JSON có SHA trong metrics. ZIP private tại `/content/Sanity_GPU_v2_results.private.zip`, **53.789.784 bytes**, SHA-256 `ffd0f3886120ee5083b25d4e701fde38f999322c0ef13867b63bbf0239dbae70`, chứa cả hai lượt trước và source/config thực thi. Tải tự động qua browser chưa trả file về local; **chưa được xóa runtime trước khi nhận bản sao an toàn**. Không commit RGB/key/carrier/vectors.
+Đã kiểm lại **8 hash input baseline/ledger/heldout local không đổi** bằng file I/O; không tính score CPU. Checkpoint/source kiểm bởi runtime pinned manifest. Public metrics là bản chép các aggregate đọc từ Colab UI; raw JSON có SHA trong metrics. ZIP private tại `/content/Sanity_GPU_v2_results.private.zip`, **53.789.784 bytes**, SHA-256 `ffd0f3886120ee5083b25d4e701fde38f999322c0ef13867b63bbf0239dbae70`, chứa cả hai lượt trước và source/config thực thi. Đã nhận và xác minh bản sao local, lưu trọn ZIP dưới dạng mã hóa trong Git. Không commit RGB/key/carrier/vectors.
 
 ### Đề xuất bước kế tiếp
 
@@ -107,3 +107,5 @@ Sau khi người dùng yêu cầu không dùng CPU nữa, lượt hai được d
 ## Những điều không được suy ra
 
 Không có quyền train M1/M2 từ numerical PASS. Sanity can thiệp trực tiếp vào logits không chứng minh một LoRA sẽ học và giữ được hiệu ứng đó. Shadow-head probe không xác nhận full Transformer/G3. Pixel MAE/PSNR không thay semantic quality hoặc LPIPS/CLIP. Clean covariance/retention/gradient không chứng minh watermark/radioactivity. RCAM R2 và sáu role dữ liệu mới vẫn chưa hoàn tất.
+
+**Cập nhật 1.5.1** · Đã sao lưu đủ 90 file, bổ sung biểu đồ và thứ tự chuẩn bị M1/M2 trong [tổng hợp dự án](project_status_20261206.md).

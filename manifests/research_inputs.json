@@ -58,6 +58,6 @@
     "numerical_status": "PASS",
     "configuration_approved": false,
     "public_metrics": "reports/metrics/embedding_sanity_20261206.json",
-    "private_archive_local_retrieval": "PENDING"
+    "private_archive_local_retrieval": "VERIFIED_90_MEMBERS_ENCRYPTED_BACKUP"
   }
 }

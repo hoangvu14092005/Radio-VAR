@@ -149,3 +149,5 @@ R1 lần này được người dùng giao re-encode riêng: Kaggle Queued đã 
 State/private arrays/checkpoints/RGB/key/directions giữ ngoài Git. Public report ghi aggregate, schema, versions, scope và lỗi; không đưa private manifest/dump vào log. Người bàn giao cung cấp vị trí private artifacts qua kênh được phép, không commit bí mật để người khác replay.
 
 Khi kết thúc từng bước, cập nhật [changelog](documentation_changelog.md), [release manifest](../manifests/documentation_release.json) và evidence report. Mọi đổi toán, split, guardrail hoặc endpoint sau freeze cần phiên bản mới và final holdout mới nếu đã xem kết quả. Giữ B0 là mặc định cho đến khi có quyết định promotion dựa trên R5.
+
+**Cập nhật 1.5.1** · Đã sao lưu đủ 90 file, bổ sung biểu đồ và thứ tự chuẩn bị M1/M2 trong [tổng hợp dự án](../reports/project_status_20261206.md).
