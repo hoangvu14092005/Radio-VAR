@@ -1,6 +1,6 @@
 # Giới hạn hiện tại
 
-**Phiên bản tài liệu 1.3.0 · 05/12/2026.** [Readiness có số liệu và nguồn](../reports/reader_readiness_20261205.md) · [Recovery và R0 rerun](../reports/rcam_r0_recovery_20261205.md).
+**Phiên bản tài liệu 1.4.0 · 06/12/2026.** [Readiness có số liệu và nguồn](../reports/reader_readiness_20261205.md) · [Recovery và R0 rerun](../reports/rcam_r0_recovery_20261205.md).
 
 - Máy local dùng CPU; đã có inference/codec alternate T4 FP16/SDPA, Stage A clean 32 mẫu trên 13 scale và Reader pilot fit 0/1/2. Các kết quả này không thay gate primary BF16/FlashAttention. Bridge/gradient transfer watermark, hiệu quả M1, học lại M2 và chất lượng nghiên cứu trong chuỗi hiện tại còn thiếu execution evidence.
 - Các receipt alternate chỉ mô tả đúng cấu hình/ngân sách của chúng. Không ngoại suy sức chứa full research, tính tương đương primary hoặc hiệu quả watermark từ runtime/training smoke. Stage A raw trace archive còn thiếu nên replay toàn bộ audit từ raw chưa hoàn chỉnh.
@@ -11,5 +11,6 @@
 - M2 pilot LoRA chỉ cho phép kết luận trong chính ngân sách LoRA. Cần ít nhất ba seed và nhánh 0% đối chứng ở mỗi mức nhiễm, sau đó mới cân nhắc phép so full fine-tuning theo công bố.
 - Key tạo direction cho bộ đọc, giúp đo tính đặc hiệu thực nghiệm. File Reader chứa tham số phát hiện nhạy cảm và nên giữ trong thư mục riêng.
 - [RCAM-LW](rcam_lw_reader_v2.md) có preflight R0 và 25 test R0; chưa có module fit/score hoặc efficacy. Đã khôi phục đủ 376 pilot PNG/trace và xác minh 408 RGB gồm Stage A. [R1](../reports/rcam_r1_20261205.md) đã xác minh cache hậu RGB 376 ảnh và frozen anchors/parity PASS bằng codec baseline. Diagnostics hard32 là in-sample; H/d_eff gộp trên chính tập chuẩn hóa không phải xác nhận độc lập. Chưa có estimator/trọng số RCAM mới; dừng trước R2. Full-data gate BLOCKED vì sáu role RCAM mới chỉ có prospective metadata, chưa sinh ảnh/Student runs. Reference code trong proposal không thay implementation/kiểm chứng R2–R5.
+- [Feature comparison nhập ngày 06/12](../reports/feature_comparison_import_20261206.md) có clean retention/robustness F1–F4, chưa có watermark/key/Student metrics. Bảng bit trùng Stage A, không đếm cohort độc lập mới. 561 aggregate checks khớp nhưng ZIP thiếu raw tensor, sample manifest, source revision và exact runtime/checkpoint fingerprints. Current checkout chưa có lệnh `compare-feature-groups`; không coi file receipt là CLI đã tích hợp. Pearson cao không bảo đảm trị số trace/RGB khớp; F2 scale 12 có NRMSE 5,5633.
 - Hiện thiếu Student pilot signal: R-prior chỉ tối ưu dưới giả định delta đều. Scale weighting không sửa channel dominance nội bộ, không khôi phục tín hiệu đã mất qua tokenizer, không bảo đảm chống distribution shift.
 - Ngưỡng ảnh N=100 ở alpha=1% không chứng minh FPR thực tế hoặc model-level FPR. Model-level rank calibration cần independent clean Student training runs; nhiều ảnh của một run không đủ thay thế. Khi ngân sách không đủ, báo exploratory/INCONCLUSIVE thay vì promote Reader.

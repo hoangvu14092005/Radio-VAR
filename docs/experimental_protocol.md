@@ -1,6 +1,6 @@
 # Giao thức thí nghiệm
 
-**Phiên bản tài liệu 1.0.0 · 05/12/2026.**
+**Phiên bản tài liệu 1.4.0 · 06/12/2026.**
 
 ## Cách áp dụng theo từng bước
 
@@ -33,6 +33,54 @@ Mỗi tập dùng JSONL với một dòng cho mỗi mẫu. `group` là nhóm đ�
 Robustness cố định gồm JPEG quality 75, resize 50% rồi phóng lại, crop giữa khoảng 80%, blur Gaussian radius 1, noise Gaussian sigma 5 trên thang 8 bit và decode–re-encode. FPR và TPR tại ngưỡng primary được lưu cùng biến thể ngưỡng riêng theo điều kiện khi hiệu chuẩn đủ. Báo cáo group mean ở 1/4/16/64 dùng nhóm ảnh không chồng lặp và ngưỡng riêng.
 
 Các ngưỡng gate trong [base.yaml](../configs/base.yaml) là mục tiêu kỹ thuật khai báo trước. Thay ngưỡng cần ghi protocol mới và giữ nguyên tập test. Cảnh báo về độ lệch bridge khi dùng teacher forcing vẫn áp dụng ngay cả khi thống kê mẫu trước codec tốt.
+
+## Sanity check theo khóa và theo chiều
+
+**Bổ sung ngày 06/12/2026, trạng thái đề xuất, chưa chạy.** Nguồn là `Dac_Ta_Thuc_Nghiem_Sanity_Check.docx`, SHA-256 `133a9c14b3e726772d1d6040c400f39e0605d84028dd450c456ba29279941b50`.
+
+Phép thử sàng lọc hai câu hỏi trước khi chốt cấu hình ứng viên cho Bridge và Reader. Ảnh đã nhúng có được chấm điểm cao hơn khi dùng đúng khóa, và độ dịch theo khóa có trải đều trên 32 tọa độ hay tập trung vào vài chiều? Kết quả dùng để chọn cấu hình cho một lượt đánh giá tiếp theo. Reader A/F0 trên scale 0, 1, 2 tiếp tục là baseline đã khóa.
+
+| Hạng mục | Câu hỏi và bằng chứng hiện có |
+|---|---|
+| F0 | Phép lấy trung bình bit có dấu theo từng kênh và từng scale. [Mã tính](../src/kmbc/features/first_order.py) |
+| Stage A `audit-features` | Khảo sát độ giữ bit và feature sau codec trên 32 ảnh clean. Lượt đã lưu dùng F0 trên 13 scale, cho danh sách ứng viên 0, 1, 2. [Kết quả Stage A](../reports/reader_readiness_20261205.md) |
+| RCAM R1 | Trích F0 hậu RGB cho 376 ảnh và tái hiện Reader baseline trên các scale đã khóa. Phân tích độ tập trung của điểm clean trên hard32 là mô tả trong tập fit. [Kết quả R1](../reports/rcam_r1_20261205.md) |
+| Feature comparison F1–F4 | ZIP `feature_comparison_20261205_085154.zip` báo 32 ảnh clean, 4 nhóm × 13 scale; đã đối chiếu 561 aggregate checks, chưa raw replay hoặc watermark. [Báo cáo nhập ngày 06/12](../reports/feature_comparison_import_20261206.md) |
+| Sanity check theo khóa | So ảnh đã nhúng và ảnh sạch ghép cặp, chấm theo đúng khóa và sai khóa, đo độ dịch theo chiều trên các cấu hình ứng viên. |
+
+Stage 2 probability sanity hiện có là kiểm tra toán học trên logits tổng hợp. Phép thử ở đây cần cặp PNG đã nhúng và PNG sạch có nguồn gốc kiểm chứng được. [Kết quả Stage 2](../reports/reader_readiness_20261205.md)
+
+### Cấu hình ứng viên
+
+| Cấu hình | Feature và scale | Mục đích |
+|---|---|---|
+| `F2_s12_norm` | F2 tại scale 12 | Kiểm tra tương quan không gian giữa các vị trí lân cận ở lưới chi tiết. |
+| `F2_s2_s12_norm` | F2 tại scale 2 và 12 | Chuẩn hóa riêng từng scale rồi kiểm tra kết hợp cân bằng thô và chi tiết. |
+| `HYBRID_F1s2_F2s12` | F1 tại scale 2 và F2 tại scale 12 | Ghép tương quan giữa các kênh tại cùng vị trí với tương quan giữa các vị trí lân cận. |
+| `F3_s2_s12_norm` | F3 gồm F1 và F2 tại scale 2 và 12 | Kiểm tra hiệu quả khi giữ cả hai loại quan hệ ở mỗi scale. |
+
+Bằng chứng mới từ [feature comparison](../reports/feature_comparison_import_20261206.md) bổ sung retention/robustness trực tiếp theo feature, không chỉ bit agreement/số cạnh. F2 scale 12 có codec Pearson 0,6472, robustness mean 0,8268 và crop 0,7352, nhưng NRMSE theo trace-std 5,5633 và relative-L2 median 3,1881; cần xử lý lệch trị số nếu tiếp tục Bridge/Reader. F1 scale 2 có codec Pearson 0,7115, robustness 0,6881. Shortlist producer cho F2 là `[12,11,2]`; scale 11 chưa bị loại chỉ vì bit agreement 67,10%. Mọi shortlist đều exploratory, `selected=null`, Stage B NOT_RUN; không chứng minh đáp ứng theo key. Bảng bit trong ZIP byte-identical với [Stage A](../colab/p0/stage_a_t4_pilot_20261203_165658-2/audit/metrics/bit_agreement.csv), chưa tự xác minh danh tính cohort 32 ảnh hoặc raw tensors.
+
+`F2_s12_norm` vẫn là ứng viên thử đầu tiên được đề xuất vì đơn khối 32 chiều; chưa phải cấu hình đã khóa. F1 scale 2 làm ứng viên đối chiếu tiếp theo. Các cấu hình ghép vẫn cần chốt ánh xạ. Trong artifact nhập, `feature_dimensions` đếm Pearson hữu hạn: F1/F3 scale 0 có 32 feature thô nhưng chỉ 30 Pearson hữu hạn do chiều có variance bằng 0. Không sửa công thức feature hoặc normalization baseline theo con số đó. Khảo sát feature mới tách khỏi RCAM-LW chỉ đổi weights ba score F0.
+
+### Dữ liệu và cách chấm
+
+1. Dự kiến khoảng 100 cặp ảnh đã nhúng và ảnh sạch, ghép theo ID, group, prompt và seed. Trên cùng một ảnh đã nhúng, chấm bằng khóa đúng (`wm_true_key`) và 5–8 khóa sai cố định cho lượt chạy (`wm_wrong_key`). Chấm ảnh sạch ghép cặp bằng khóa đúng (`clean_true_key`). Số khóa và nguồn ảnh đã nhúng cần được chốt trước. Giữ từng ảnh hoặc group làm đơn vị phân tích khi lặp nhiều khóa. Dùng các nhóm riêng để fit chuẩn hóa, hiệu chuẩn ngưỡng và sàng lọc ứng viên. Giữ nguyên vai trò các tập held-out của V3 và RCAM.
+2. Đưa cả hai ảnh qua RGB 8-bit, áp dụng `clean`, `jpeg`, `resize`, `crop`, `blur`, `noise`, rồi mã hóa lại bằng codec đã ghim. Dùng cùng tham số và seed biến đổi cho cặp ảnh. [Cài đặt transform V3](../src/kmbc/evaluation/robustness.py)
+3. Chốt cách chuẩn hóa từng chiều, chọn z-score hoặc median/MAD và ghi cách xử lý khi độ phân tán bằng 0. Với phép đo ngưỡng cố định, áp dụng cả chuẩn hóa và ngưỡng đã hiệu chuẩn trên ảnh sạch không biến đổi. Với phép đo theo nền từng biến đổi, hiệu chuẩn chuẩn hóa và ngưỡng từ tập clean độc lập chịu đúng biến đổi đó. Ghi riêng hai kết quả, nhất là với crop.
+4. Khóa dấu có 32 tọa độ. Cần chốt ánh xạ từ feature sang vector đáp ứng `q` 32 chiều trước khi áp khóa. Với thiết lập cyclic hiện tại và phép nối trực tiếp, hai khối F2 hoặc tổ hợp F1/F2 cho 64 giá trị, còn F3 trên hai scale cho 128. Ánh xạ về 32 tọa độ của các cấu hình ghép vẫn là quyết định mở. [Cách ghép khối feature](../src/kmbc/features/feature_bank.py)
+5. Tính đóng góp `u_j = s_j * q_j` và điểm ảnh `sum(w_j * u_j) / 32`. Điểm mặc định dùng `w_j = 1`. Nhánh trọng số theo `agreement_per_channel` cần định nghĩa cách ánh xạ từ kênh bit sang tọa độ chấm của từng cấu hình, giữ trung bình trọng số bằng 1 và từng giá trị trong `[0.85, 1.15]`. Tính độ dịch có dấu từng chiều từ cặp ảnh bằng `s_j * (q_marked_j - q_clean_j)` và ghi riêng với điểm ảnh. Nếu báo p-value một phía, ghi tập nền tham chiếu và quy tắc tính đuôi đã chốt trước.
+
+### Đầu ra và điều kiện kết luận
+
+| Đầu ra dự kiến | Nội dung |
+|---|---|
+| `per_image_scores.parquet` | ID, điều kiện, cấu hình, loại khóa, điểm, p-value khi có tập nền hợp lệ, vector 32 chiều. Dữ liệu chi tiết để dưới `outputs/` riêng tư. |
+| `metrics_summary.csv` | Điểm trung bình đúng khóa, sai khóa và ảnh sạch. Độ dịch giữa các nhóm, AUROC với nền gộp theo quy tắc đã chốt, TPR và FPR thực đo cho cả ngưỡng cố định lẫn ngưỡng theo biến đổi. Thêm tỷ lệ chiều cùng dấu và tỷ lệ ảnh đạt ít nhất 24/32 chiều. |
+| `dim_balance_summary.csv` | Độ dịch trung bình từng chiều, độ lệch chuẩn qua 32 chiều, tỷ trọng tổng độ lớn của hai chiều mạnh nhất, độ dịch chiều yếu nhất và tương quan với agreement khi có ánh xạ hợp lệ. |
+| `plots/*.png` và receipt | Phân phối điểm theo ba trạng thái, biểu đồ 32 chiều, danh tính cấu hình và codec, seed, tập dữ liệu, số ảnh độc lập và số khóa. |
+
+So đồng thời khả năng tách đúng khóa khỏi hai nhóm nền, độ bền qua biến đổi và độ phân bổ tín hiệu. Đánh giá trọng số kênh bằng cặp chạy dùng cùng dữ liệu với trọng số đều. Chốt tiêu chí số và ngân sách trước khi chạy. Với khoảng 100 ảnh sạch độc lập, một lần báo nhầm đã tương ứng khoảng một điểm phần trăm FPR. Báo số đếm và tỷ lệ quan sát ở mục tiêu 1% như kết quả thăm dò. Khi thiếu cặp ảnh đã nhúng hợp lệ, ánh xạ 32 chiều hoặc tập hiệu chuẩn độc lập, ghi `INCONCLUSIVE` cho kết luận liên quan.
 
 ## Cycle, full student và VAR
 

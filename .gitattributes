@@ -1,3 +1,5 @@
 *.sh text eol=lf
 # Preserve original bytes and the proposal's intentional Markdown hard breaks.
 docs/proposals/RCAM_Covariance_VAR_Proposal.md -text whitespace=-blank-at-eol
+# Preserve the supplied aggregate CSV bytes for source-hash verification.
+reports/metrics/feature_comparison_20261205.csv -text whitespace=-blank-at-eol

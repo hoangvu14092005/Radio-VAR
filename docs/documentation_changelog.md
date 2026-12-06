@@ -1,6 +1,21 @@
 # Lịch sử và phiên bản tài liệu
 
-**Phiên bản tài liệu / documentation release 1.3.0 · 05/12/2026.** Release 1.0.0 là lần đầu có sổ phiên bản đồng bộ. Danh sách máy đọc được nằm trong [documentation_release.json](../manifests/documentation_release.json). Commit Git của release là định danh nội dung; không điền hash commit tự tham chiếu vào file.
+**Phiên bản tài liệu / documentation release 1.4.0 · 06/12/2026.** Release 1.0.0 là lần đầu có sổ phiên bản đồng bộ. Danh sách máy đọc được nằm trong [documentation_release.json](../manifests/documentation_release.json). Commit Git của release là định danh nội dung; không điền hash commit tự tham chiếu vào file.
+
+## Release 1.4.0 — nhập feature comparison và cập nhật sanity protocol
+
+Nhập ZIP `feature_comparison_20261205_085154.zip` người dùng cung cấp ngày 06/12. Giữ bản sanity draft người dùng vừa bổ sung, cập nhật phần bằng chứng clean theo các CSV đã có; không thực thi các yêu cầu thử nghiệm ghi trong nguồn.
+
+| File / nhóm | Thay đổi và lý do | Phiên bản / trạng thái |
+|---|---|---|
+| `reports/feature_comparison_import_20261206.md` | Kết quả F1–F4, NRMSE/correlation, ngữ nghĩa aggregate và giới hạn provenance | 1.4.0, IMPORTED_AGGREGATES_ONLY |
+| `reports/metrics/feature_comparison_20261205.csv` | Giữ nguyên bytes bảng nguồn 52 dòng, bảo vệ bằng `.gitattributes` | SOURCE_AGGREGATE_COPY |
+| `reports/metrics/feature_comparison_20261205.json` | SHA-256 archive/48 members, 561 phép kiểm aggregate, thiếu raw/source/runtime được ghi rõ | 1.4.0, INTERNAL_CONSISTENCY_PASS |
+| `docs/experimental_protocol.md` | Ghi feature comparison đã có, sanity theo key vẫn chưa chạy; F2 s12 có lệch trị số, không loại tuyệt đối s11 | 1.4.0, PROPOSED_SANITY_NOT_EXECUTED |
+| README, index, limitations | Đồng bộ bằng chứng mới và giới hạn; không đếm thêm cohort, không đổi baseline | 1.4.0 |
+| Research inputs và release inventory | Truy nguồn ZIP, hash, version/status; giữ RCAM R1 và các báo cáo cũ | 1.4.0 |
+
+Không có raw tensor hoặc sample manifest trong ZIP nên không tuyên bố raw replay/sample-lineage PASS. `compare-feature-groups` chưa có trong source checkout này. Trọng số/key/carrier/threshold/ledger và role assignments giữ nguyên; không chạy R2, train M1/M2 hoặc dùng GPU. Private archive và toàn bộ metadata giữ ngoài Git, chỉ xuất aggregate an toàn.
 
 ## Release 1.3.0 — R1 re-encode, replay và diagnostics; dừng trước R2
 

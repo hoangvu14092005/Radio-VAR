@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "document_release": "1.3.0",
-  "date": "2026-12-05",
-  "base_source_revision": "64c94e6139258b1a9d1288bc79245ffabbd731ab",
-  "scope": "R1: exact-codec post-RGB re-encode, frozen Reader replay and in-sample hard32 diagnostics; stop before R2",
+  "document_release": "1.4.0",
+  "date": "2026-12-06",
+  "base_source_revision": "210c0c84e4430ccf3474ada01135b89c142b079d",
+  "scope": "Import supplied F1-F4 clean feature-retention/robustness aggregates and update proposed sanity protocol; no new model execution",
   "implementation_status": "R1_PROJECTION_DIAGNOSTICS_PASS",
   "baseline_policy": "Frozen V3 baseline unchanged; no RCAM estimator/new weights/whitening, no R2 or M1/M2 training. R0 full-data gate remains blocked.",
   "changelog": "docs/documentation_changelog.md",
@@ -11,12 +11,12 @@
   "documents": [
     {
       "path": "README.md",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "status": "CURRENT_OVERVIEW"
     },
     {
       "path": "docs/README.md",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "status": "CURRENT_INDEX"
     },
     {
@@ -46,12 +46,12 @@
     },
     {
       "path": "docs/experimental_protocol.md",
-      "version": "1.0.0",
-      "status": "CURRENT"
+      "version": "1.4.0",
+      "status": "FEATURE_COMPARISON_IMPORTED_KEY_SANITY_PROPOSED_NOT_EXECUTED"
     },
     {
       "path": "docs/limitations.md",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "status": "CURRENT"
     },
     {
@@ -61,7 +61,7 @@
     },
     {
       "path": "docs/documentation_changelog.md",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "status": "CURRENT_CHANGELOG"
     },
     {
@@ -91,12 +91,12 @@
     },
     {
       "path": "manifests/research_inputs.json",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "status": "CURRENT_PROVENANCE"
     },
     {
       "path": "manifests/documentation_release.json",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "status": "CURRENT_INVENTORY"
     },
     {
@@ -123,6 +123,21 @@
       "path": "reports/metrics/rcam_r1_20261205.json",
       "version": "1.3.0",
       "status": "PUBLIC_AGGREGATE_RECEIPT_NO_PRIVATE_ARRAYS"
+    },
+    {
+      "path": "reports/feature_comparison_import_20261206.md",
+      "version": "1.4.0",
+      "status": "IMPORTED_AGGREGATES_RAW_REPLAY_UNVERIFIED"
+    },
+    {
+      "path": "reports/metrics/feature_comparison_20261205.json",
+      "version": "1.4.0",
+      "status": "AGGREGATE_IMPORT_VALIDATION_RECEIPT"
+    },
+    {
+      "path": "reports/metrics/feature_comparison_20261205.csv",
+      "version": "as_received",
+      "status": "SOURCE_AGGREGATE_BYTES_PRESERVED"
     }
   ],
   "implementation_artifacts": [
@@ -161,5 +176,6 @@
       "stage": "R1",
       "status": "IMPLEMENTED_AND_CHECKED"
     }
-  ]
+  ],
+  "latest_evidence_report": "reports/feature_comparison_import_20261206.md"
 }
