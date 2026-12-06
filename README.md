@@ -1,6 +1,6 @@
 # Radio-VAR · KMBC-LoRA V3
 
-**Phiên bản tài liệu 1.4.0 · 06/12/2026.** [Danh mục tài liệu](docs/README.md) · [Thay đổi và lý do](docs/documentation_changelog.md).
+**Phiên bản tài liệu 1.5.0 · 06/12/2026.** [Danh mục tài liệu](docs/README.md) · [Thay đổi và lý do](docs/documentation_changelog.md).
 
 KMBC-LoRA kiểm tra một watermark zero-bit trên Infinity-2B. M1 là mô hình sinh ảnh được gắn LoRA. M2 học từ ảnh RGB M1 và prompt bằng loss sinh ảnh thông thường. Nghiên cứu đo riêng khả năng phát hiện ảnh M1, mức tín hiệu còn sau vòng codec và mức student M2 học lại. Phép so chính ở mức trộn 5% và 10% dùng BitMark và ngân sách chất lượng chung.
 
@@ -9,6 +9,8 @@ KMBC-LoRA kiểm tra một watermark zero-bit trên Infinity-2B. M1 là mô hìn
 **Hướng Reader tiếp theo — RCAM-LW**. Có [đặc tả Reader v2](docs/rcam_lw_reader_v2.md), [hướng dẫn R0–R5](docs/rcam_lw_implementation_plan.md) và công cụ R0. [Recovery/R0 rerun](reports/rcam_r0_recovery_20261205.md) lấy đủ 376 pilot PNG/trace, xác minh 408 RGB gồm Stage A và khóa prospective ledger 1.832 group mới. [R1 đã PASS](reports/rcam_r1_20261205.md): Colab re-encode 376/376 RGB bằng đúng codec baseline, cache/parity và frozen anchors đạt; diagnostics chỉ trên hard32 cũ (in-sample). Chưa fit RCAM hoặc trọng số mới; dừng trước R2, chưa train M1/M2. Full-data gate vẫn BLOCKED vì dữ liệu RCAM mới chưa sinh/train. Giữ kiến trúc Infinity → M1 LoRA → RGB → M2, key/carrier và baseline; rà từng bước trước khi tiếp tục.
 
 **Bổ sung feature comparison ngày 06/12/2026**. Đã nhập [kết quả F1–F4](reports/feature_comparison_import_20261206.md) từ ZIP người dùng: 32 ảnh clean theo receipt, 52 dòng group/scale, 561 phép tính lại aggregate khớp. F2 scale 12 có codec Pearson 0,6472 và robustness 0,8268 nhưng NRMSE 5,5633; chưa có kiểm tra watermark theo key, raw replay hoặc Reader mới. Baseline và điểm dừng trước R2/M1/M2 giữ nguyên.
+
+**Sanity trước training**. Có [protocol nhúng/gradient F1 scale 2](docs/embedding_sanity_protocol.md), [execution report](reports/embedding_sanity_20261206.md) và [RCAM plan đã đồng bộ](docs/rcam_lw_implementation_plan.md). CUDA-v2 đã hoàn tất 16 cặp: numerical PASS; kappa .25 tăng hậu RGB 6/8 nhóm, nhưng specificity yếu và pixel distortion lớn. Chưa duyệt cấu hình/train; M1/M2/R2 vẫn chưa chạy.
 
 ## Bố cục
 

@@ -1,6 +1,6 @@
 # Giao thức thí nghiệm
 
-**Phiên bản tài liệu 1.4.0 · 06/12/2026.**
+**Phiên bản tài liệu 1.5.0 · 06/12/2026.**
 
 ## Cách áp dụng theo từng bước
 
@@ -36,7 +36,7 @@ Các ngưỡng gate trong [base.yaml](../configs/base.yaml) là mục tiêu kỹ
 
 ## Sanity check theo khóa và theo chiều
 
-**Bổ sung ngày 06/12/2026, trạng thái đề xuất, chưa chạy.** Nguồn là `Dac_Ta_Thuc_Nghiem_Sanity_Check.docx`, SHA-256 `133a9c14b3e726772d1d6040c400f39e0605d84028dd450c456ba29279941b50`.
+**Bổ sung ngày 06/12/2026.** Danh sách ứng viên ban đầu là đề xuất; trạng thái sanity GPU-v2 thực thi đọc tại [báo cáo riêng](../reports/embedding_sanity_20261206.md), không suy tất cả ứng viên đã chạy. Nguồn là `Dac_Ta_Thuc_Nghiem_Sanity_Check.docx`, SHA-256 `133a9c14b3e726772d1d6040c400f39e0605d84028dd450c456ba29279941b50`.
 
 Phép thử sàng lọc hai câu hỏi trước khi chốt cấu hình ứng viên cho Bridge và Reader. Ảnh đã nhúng có được chấm điểm cao hơn khi dùng đúng khóa, và độ dịch theo khóa có trải đều trên 32 tọa độ hay tập trung vào vài chiều? Kết quả dùng để chọn cấu hình cho một lượt đánh giá tiếp theo. Reader A/F0 trên scale 0, 1, 2 tiếp tục là baseline đã khóa.
 
@@ -50,6 +50,10 @@ Phép thử sàng lọc hai câu hỏi trước khi chốt cấu hình ứng vi�
 
 Stage 2 probability sanity hiện có là kiểm tra toán học trên logits tổng hợp. Phép thử ở đây cần cặp PNG đã nhúng và PNG sạch có nguồn gốc kiểm chứng được. [Kết quả Stage 2](../reports/reader_readiness_20261205.md)
 
+### Bài sanity đã triển khai theo yêu cầu riêng
+
+Theo [protocol embedding GPU-v2](embedding_sanity_protocol.md), ưu tiên F1 scale 2 để chẩn đoán cơ chế trước, F2 scale 12 là challenger robustness kế tiếp. [Báo cáo](../reports/embedding_sanity_20261206.md) phân biệt toán tổng hợp local với model/Colab execution. Dùng logits gradient của chính feature mục tiêu, không dùng bias F0 làm bằng chứng F1/F2. Không gọi trainer hoặc optimizer; M1/M2 chỉ được xem xét sau xác nhận chính thức của người dùng. GPU-v2 hoàn tất 16 cặp; numerical PASS nhưng specificity/quality chưa đủ để duyệt cấu hình, chi tiết tại báo cáo. Các cấu hình ghép dưới đây vẫn là danh sách nghiên cứu, chưa chạy đồng loạt.
+
 ### Cấu hình ứng viên
 
 | Cấu hình | Feature và scale | Mục đích |
@@ -61,7 +65,7 @@ Stage 2 probability sanity hiện có là kiểm tra toán học trên logits t�
 
 Bằng chứng mới từ [feature comparison](../reports/feature_comparison_import_20261206.md) bổ sung retention/robustness trực tiếp theo feature, không chỉ bit agreement/số cạnh. F2 scale 12 có codec Pearson 0,6472, robustness mean 0,8268 và crop 0,7352, nhưng NRMSE theo trace-std 5,5633 và relative-L2 median 3,1881; cần xử lý lệch trị số nếu tiếp tục Bridge/Reader. F1 scale 2 có codec Pearson 0,7115, robustness 0,6881. Shortlist producer cho F2 là `[12,11,2]`; scale 11 chưa bị loại chỉ vì bit agreement 67,10%. Mọi shortlist đều exploratory, `selected=null`, Stage B NOT_RUN; không chứng minh đáp ứng theo key. Bảng bit trong ZIP byte-identical với [Stage A](../colab/p0/stage_a_t4_pilot_20261203_165658-2/audit/metrics/bit_agreement.csv), chưa tự xác minh danh tính cohort 32 ảnh hoặc raw tensors.
 
-`F2_s12_norm` vẫn là ứng viên thử đầu tiên được đề xuất vì đơn khối 32 chiều; chưa phải cấu hình đã khóa. F1 scale 2 làm ứng viên đối chiếu tiếp theo. Các cấu hình ghép vẫn cần chốt ánh xạ. Trong artifact nhập, `feature_dimensions` đếm Pearson hữu hạn: F1/F3 scale 0 có 32 feature thô nhưng chỉ 30 Pearson hữu hạn do chiều có variance bằng 0. Không sửa công thức feature hoặc normalization baseline theo con số đó. Khảo sát feature mới tách khỏi RCAM-LW chỉ đổi weights ba score F0.
+Sau phân tích bổ sung, pilot cơ chế đầu tiên chọn `F1_s2_norm`: codec Pearson 0,7115, NRMSE 0,7844 và ít dịch mean hơn. `F2_s12_norm` là challenger robustness tiếp theo; phần lớn NRMSE của nó trên clean32 là dịch mean (median tỷ lệ bias-MSE 96,3%), chưa chứng minh normalization mới sẽ khắc phục ngoài mẫu. Đây là thứ tự kiểm chứng, không chọn Reader cuối cùng. Các cấu hình ghép vẫn cần chốt ánh xạ. Trong artifact nhập, `feature_dimensions` đếm Pearson hữu hạn: F1/F3 scale 0 có 32 feature thô nhưng chỉ 30 Pearson hữu hạn do chiều có variance bằng 0. Không sửa công thức feature hoặc normalization baseline theo con số đó. Khảo sát feature mới tách khỏi RCAM-LW chỉ đổi weights ba score F0.
 
 ### Dữ liệu và cách chấm
 
