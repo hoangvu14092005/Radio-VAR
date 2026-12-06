@@ -91,6 +91,7 @@ def head_probe(head,activation,u,sigma):
 
 
 def main():
+    cal=[]
     assert C['training_allowed'] is False and C['R2_allowed'] is False
     assert torch.cuda.is_available() and torch.cuda.get_device_capability(0)==(7,5)
     assert str(torch.__version__)=='2.11.0+cu130'
