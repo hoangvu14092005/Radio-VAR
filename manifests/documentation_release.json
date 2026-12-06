@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "document_release": "1.5.0",
+  "document_release": "1.5.1",
   "date": "2026-12-06",
   "base_source_revision": "59855fb50d1cced233b6a4f65ce7347804935b8d",
   "scope": "Training-free embedding/gradient sanity implementation and Colab evidence; synchronize separate RCAM plan, no R2/M1/M2 training",
@@ -153,6 +153,21 @@
       "path": "reports/metrics/embedding_sanity_20261206.json",
       "version": "1.5.0",
       "status": "PUBLIC_COLAB_AGGREGATES_NUMERICAL_PASS_CONFIG_NOT_APPROVED"
+    },
+    {
+      "path": "reports/project_status_20261206.md",
+      "version": "1.5.1",
+      "status": "CURRENT_PROJECT_SYNTHESIS"
+    },
+    {
+      "path": "reports/figures/sanity_gpu_v2_groups.svg",
+      "version": "1.5.1",
+      "status": "PAIRED_GROUP_COMPARISON"
+    },
+    {
+      "path": "archives/sanity_gpu_v2_20261206/README.md",
+      "version": "1.5.1",
+      "status": "ENCRYPTED_ARCHIVE_RECOVERY"
     }
   ],
   "implementation_artifacts": [
@@ -242,6 +257,6 @@
       "status": "EXECUTED_CUDA_POST_RUN_DIAGNOSTICS"
     }
   ],
-  "latest_evidence_report": "reports/embedding_sanity_20261206.md",
+  "latest_evidence_report": "reports/project_status_20261206.md",
   "sanity_status": "CUDA_V2_COMPLETE_NUMERICAL_PASS_CONFIG_NOT_APPROVED"
 }
