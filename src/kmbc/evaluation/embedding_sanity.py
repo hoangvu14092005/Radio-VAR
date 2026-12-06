@@ -36,7 +36,7 @@ def guided_logits(logits,kind,carrier,std,strength,mean=None):
     """
     if not math.isfinite(strength) or strength<0 or not torch.isfinite(logits).all():
         raise ValueError('Guidance needs finite logits and a nonnegative finite bound')
-    with torch.enable_grad():
+    with torch.enable_grad(), torch.autocast(logits.device.type,enabled=False):
         # Keep float64 for finite-difference tests; promote FP16/BF16 for stability.
         x=logits.detach().to(torch.float64 if logits.dtype==torch.float64 else torch.float32).requires_grad_(True)
         before=feature_score(x,kind,carrier,std,mean).mean()
@@ -60,7 +60,7 @@ def guided_logits(logits,kind,carrier,std,strength,mean=None):
 
 def gradient_probe(logits,kind,carrier,std,mean=None):
     """Central finite difference along a deterministic direction, no updates."""
-    with torch.enable_grad():
+    with torch.enable_grad(), torch.autocast(logits.device.type,enabled=False):
         x=logits.detach().double().requires_grad_(True)
         score=feature_score(x,kind,carrier,std,mean).mean()
         g=torch.autograd.grad(score,x)[0]
