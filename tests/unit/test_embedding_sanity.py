@@ -62,3 +62,29 @@ def test_gradient_probe_checks_directional_derivative_without_updates():
     x=torch.randn(1,2,2,4,2,dtype=torch.float64)
     r=gradient_probe(x,'F1',torch.ones(4)/2,torch.ones(4))
     assert r['status']=='PASS' and r['relative_error']<1e-5
+
+
+def test_repeated_gradients_are_stable_and_saturation_is_reported():
+    torch.manual_seed(110)
+    x=torch.randn(1,4,4,32,2)
+    u=torch.ones(32)/32**.5; sigma=torch.ones(32)
+    before=x.clone()
+    first,receipt=guided_logits(x,'F1',u,sigma,.25)
+    for _ in range(3):
+        again,r=guided_logits(x,'F1',u,sigma,.25)
+        assert torch.equal(first,again)
+        assert r['gradient_l2']==receipt['gradient_l2']
+    assert torch.equal(x,before)
+    saturated=torch.stack((torch.full_like(x[...,0],-1000),torch.full_like(x[...,0],1000)),-1)
+    _,r=guided_logits(saturated,'F1',u,sigma,.25)
+    assert r['stationary'] and r['gradient_l2']==0
+
+
+def test_masked_top_p_support_has_no_gradient_to_a_pruned_class():
+    x=torch.zeros(1,2,2,4,2,dtype=torch.float64)
+    x[0,0,0,0,0]=-torch.inf
+    x.requires_grad_(True)
+    s=feature_score(x,'F0',torch.ones(4),torch.ones(4))
+    grad=torch.autograd.grad(s.sum(),x)[0]
+    assert torch.isfinite(grad).all()
+    assert torch.equal(grad[0,0,0,0],torch.zeros(2,dtype=torch.float64))

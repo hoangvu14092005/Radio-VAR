@@ -4,6 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 import hashlib
 import json
+import os
 import secrets
 import time
 import torch
@@ -11,6 +12,7 @@ from PIL import Image
 
 
 def test_worker_collects_eight_clean_rows_before_sampler_eval(tmp_path,monkeypatch):
+    device=torch.device(os.environ.get('KMBC_TEST_DEVICE','cpu'))
     root=Path(__file__).resolve().parents[2]
     source=ast.parse((root/'scripts/run_embedding_sanity.py').read_text())
     main=next(n for n in source.body if isinstance(n,ast.FunctionDef) and n.name=='main')
@@ -22,7 +24,7 @@ def test_worker_collects_eight_clean_rows_before_sampler_eval(tmp_path,monkeypat
         count=0
         def __init__(self,*args):
             self.model=torch.nn.Module()
-            self.model.head=torch.nn.Linear(1,1).requires_grad_(False)
+            self.model.head=torch.nn.Linear(1,1,device=device).requires_grad_(False)
             self.codec_id='fixture'
             self.vae=SimpleNamespace(args=SimpleNamespace(encoder_dtype='fp32'))
         def generate(self,*args):
@@ -43,7 +45,9 @@ def test_worker_collects_eight_clean_rows_before_sampler_eval(tmp_path,monkeypat
          'Path':Path,'__file__':str(root/'scripts/run_embedding_sanity.py'),
          'subprocess':SimpleNamespace(check_output=lambda *a,**kw:'fixture'),
          'public':{},'head_inputs':[],'load_config':lambda _:cfg,'InfinityRuntime':Runtime,
-         'cutoff':lambda:None,'features':lambda value:torch.arange(1,33).float()*value,
+         'DEVICE':device,'args':SimpleNamespace(gpu_only=False),
+         'CONFIG_PATH':root/'configs/sanity_embedding_v1.json',
+         'cutoff':lambda:None,'features':lambda value:torch.arange(1,33,device=device).float()*value,
          'state':{'status':'RUNNING'},'START':time.monotonic()}
     exec(compile(module,'worker-calibration-fixture','exec'),env)
     import pytest
