@@ -1,6 +1,6 @@
 # Tài liệu Radio-VAR / KMBC-LoRA V3
 
-**Phiên bản tài liệu 1.3.0 · 05/12/2026.** Đây là chỉ mục tài liệu đang áp dụng tại root repo. [Manifest phiên bản](../manifests/documentation_release.json) · [Changelog](documentation_changelog.md).
+**Phiên bản tài liệu 1.4.0 · 06/12/2026.** Đây là chỉ mục tài liệu đang áp dụng tại root repo. [Manifest phiên bản](../manifests/documentation_release.json) · [Changelog](documentation_changelog.md).
 
 ## Đọc theo vai trò
 
@@ -11,6 +11,7 @@
 | Hiện thực RCAM-LW | [Đặc tả Reader v2](rcam_lw_reader_v2.md), [hướng dẫn R0–R5](rcam_lw_implementation_plan.md) |
 | Kiểm tra đầu vào R0 và điểm còn thiếu | [R0 ban đầu](../reports/rcam_r0_20261205.md), [recovery + R0 rerun hiện hành](../reports/rcam_r0_recovery_20261205.md) |
 | Kiểm tra re-encode/parity và diagnostics R1 | [R1 PASS và giới hạn in-sample](../reports/rcam_r1_20261205.md) |
+| Đọc feature comparison F1–F4 vừa nhập | [Báo cáo, số liệu và giới hạn provenance](../reports/feature_comparison_import_20261206.md), [CSV 52 dòng](../reports/metrics/feature_comparison_20261205.csv) |
 | Thiết kế thí nghiệm, biết khi nào được kết luận | [Protocol](experimental_protocol.md), [limitations](limitations.md) |
 | Đối chiếu upstream | [Upstream audit](upstream_audit.md), [revisions](../manifests/upstream_revisions.json) |
 | Theo dõi thay đổi và nguồn đầu vào | [Changelog](documentation_changelog.md), [research inputs](../manifests/research_inputs.json) |
