@@ -13,6 +13,7 @@
 | Kiểm tra re-encode/parity và diagnostics R1 | [R1 PASS và giới hạn in-sample](../reports/rcam_r1_20261205.md) |
 | Đọc feature comparison F1–F4 vừa nhập | [Báo cáo, số liệu và giới hạn provenance](../reports/feature_comparison_import_20261206.md), [CSV 52 dòng](../reports/metrics/feature_comparison_20261205.csv) |
 | Sanity nhúng/gradient trước khi cho phép train | [Protocol v1](embedding_sanity_protocol.md), [phân tích và execution report](../reports/embedding_sanity_20261206.md); tách khỏi R2 |
+| Nối lại Phase 2 trên Colab mới | [Bàn giao checkpoint và lệnh khôi phục](../colab/p2/README.md), [giao thức nghiệm thu P2](p2_evaluation_protocol.md) |
 | Thiết kế thí nghiệm, biết khi nào được kết luận | [Protocol](experimental_protocol.md), [limitations](limitations.md) |
 | Đối chiếu upstream | [Upstream audit](upstream_audit.md), [revisions](../manifests/upstream_revisions.json) |
 | Theo dõi thay đổi và nguồn đầu vào | [Changelog](documentation_changelog.md), [research inputs](../manifests/research_inputs.json) |
