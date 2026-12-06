@@ -32,3 +32,29 @@ Hai lượt sanity trước GPU-v2 lần lượt dừng do lỗi collector và d
 5. Với M2, ghép Student train từ RGB theo seed giữa mức nhiễm 0% và các mức đã đăng ký. Đánh giá trên nhiều training run độc lập, tách calibration/test cấp run. Báo khoảng bất định và baseline BitMark ở mức chất lượng tương đương trước kết luận cuối.
 
 [Bằng chứng Reader](reader_readiness_20261205.md) · [R1](rcam_r1_20261205.md) · [Feature comparison](feature_comparison_import_20261206.md) · [Sanity đầy đủ](embedding_sanity_20261206.md) · [Kế hoạch RCAM](../docs/rcam_lw_implementation_plan.md) · [Bản lưu toàn bộ ZIP](../archives/sanity_gpu_v2_20261206/README.md)
+## Đối chiếu trực tiếp với bộ Word
+
+Mốc hiện tại là **P2 đang mở → P3 chờ cấu hình** theo bảng §13.1 của *KMBC_LoRA_Proposal_V2_Revised.docx*. Bản *Implementation Proposal for Mentor* §11 là kế hoạch ban đầu. V2 §13–13.1 cho tiêu chí từng gate và phase. Repo triển khai theo V3. *Dac_Ta_Thuc_Nghiem_Sanity_Check.docx* §1–6 cụ thể hóa việc chọn cấu hình trước Bridge/Reader ứng viên.
+
+| Phase trong V2 §13.1 | Tiến độ có bằng chứng |
+|---|---|
+| P0 · Audit runtime | Có audit và smoke trên profile T4 ở 13 scale. Profile chính BF16/FlashAttention còn mở. |
+| P1 · Hard Reader | Đã fit baseline F0 ở 0/1/2 và replay trên dữ liệu thật. Reader cho feature mới còn phụ thuộc P2. |
+| **P2 · Scale/codec** | Có khảo sát sạch 13 scale và pilot nhúng F1 s2. Chưa khóa được cấu hình thắng trên validation theo đặc tả Word. |
+| P3 · Paired soft–hard Bridge | Chưa có báo cáo trên held-out cho cấu hình mới gồm Pearson r, Spearman ρ, R², RMSE và đồ thị calibration. Probe gradient output head đo một câu hỏi khác. |
+| P4 · LoRA no-cycle / M1 | Chưa có M1 đã train để đo score shift, FPR, chất lượng và KL trên ảnh full AR. |
+| P5 · Cycle ablation | Có điều kiện. Chỉ xét giá trị cycle sau baseline no-cycle và kiểm đường gradient. |
+| P6 · M2 radioactivity | Chưa có so sánh M2-WM-p với M2-clean theo nhiều seed và khoảng tin cậy. |
+| P7 · Ablations / BitMark | Chưa có bảng so sánh cuối ở chất lượng tương đương. |
+
+**Khoảng cách tới nghiệm thu sanity Word.** GPU-v2 là pilot bổ sung F1 đơn ở s2. Tài liệu §2 yêu cầu bốn cấu hình đầy đủ: F2_s12_norm, F2_s2_s12_norm, HYBRID_F1s2_F2s12, F3_s2_s12_norm. Hiện **0/4** đã được đánh giá trọn giao thức nhúng trong Word. F1 s2 là một thành phần của hybrid. Phép thử F2/F3 trên logits cũng chưa thực hiện hai nhánh RGB tương ứng.
+
+| Yêu cầu trong đặc tả sanity | Đã đo | Còn thiếu để nghiệm thu |
+|---|---|---|
+| §1–3 · Khoảng 100 prompt cố định seed, 1 key đúng và 5–8 key sai, 3 trạng thái ảnh/key | 8 prompt đánh giá × 2 dose, 8 prompt chuẩn hóa riêng, 1 key đúng + 5 key sai, có clean/marked ghép cặp | Mở rộng cohort, chạy cùng mẫu trên đủ 4 cấu hình. 16 cặp hiện tại chỉ có 8 prompt độc lập. |
+| §3–4 · clean, JPEG, resize, crop, blur, noise | Pilot marked đã đo PNG 8-bit rồi re-encode trên điều kiện clean | 5 biến đổi còn lại trên ảnh marked và clean ghép cặp, đặc biệt kiểm dịch nền do crop. |
+| §4.2–4.3 · Phân tách đúng key, sai key và ảnh sạch | Ở κ=0,25 có 6/8 ảnh tăng điểm, chỉ 1/8 nhóm vượt cả 5 key sai | Khóa quy ước score (pilot dùng ±1/√32, Word nêu trung bình 1/32), p-value, AUROC, TPR@1%FPR theo cả ngưỡng cố định và nền biến đổi, FPR dưới biến đổi, bit accuracy và ≥24/32. |
+| §4.4 · Cân bằng 32 chiều | Hai chiều lớn nhất chiếm trung bình 20,78% / 18,70% độ dịch tuyệt đối ở hai dose | Phân biệt trung bình tỷ lệ từng ảnh với tỷ lệ từ vector trung bình. Hoàn thiện vector 32 chiều, độ phân tán, chiều yếu nhất, tương quan với agreement và so sánh bật/tắt trọng số kênh. |
+| §5–6 · Artifacts và quyết định | Có ZIP phiên bản đầy đủ, receipt CUDA, biểu đồ so sánh pilot | Xuất per_image_scores.parquet, metrics_summary.csv, dim_balance_summary.csv, biểu đồ phân phối score và biểu đồ từng chiều theo cấu hình/biến đổi. Cả ba điều kiện nghiệm thu vẫn mở. |
+
+**Mốc bàn giao kế tiếp:** bảng so sánh bốn cấu hình có cùng prompt/seed, có đối chứng đúng key/sai key/ảnh sạch và hai cách đặt ngưỡng. Chỉ chuyển P3 sau khi chốt được feature, scale, normalization và dim_weight. RCAM R1 là bằng chứng replay baseline, thuộc một nhánh riêng và không thay điều kiện này.
