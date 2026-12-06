@@ -12,6 +12,8 @@ parser.add_argument('--root',type=Path,required=True)
 args=parser.parse_args()
 ROOT=args.root.resolve(); START=time.monotonic()
 OUT=ROOT/'outputs/embedding_sanity_gpu_v2'; OUT.mkdir(parents=True,exist_ok=True)
+if (OUT/'execution.json').exists():
+    raise RuntimeError('Existing sanity receipt found: preserve it; use a fresh runtime for a new authorized attempt')
 CFG=json.loads((ROOT/'configs/sanity_embedding_gpu_v2.json').read_text())
 LIMIT=CFG['job_cutoff_seconds']
 
