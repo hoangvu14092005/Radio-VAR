@@ -11,8 +11,8 @@ parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--root',type=Path,required=True)
 args=parser.parse_args()
 ROOT=args.root.resolve(); START=time.monotonic()
-OUT=ROOT/'outputs/embedding_sanity'; OUT.mkdir(parents=True,exist_ok=True)
-CFG=json.loads((ROOT/'configs/sanity_embedding_v1.json').read_text())
+OUT=ROOT/'outputs/embedding_sanity_gpu_v2'; OUT.mkdir(parents=True,exist_ok=True)
+CFG=json.loads((ROOT/'configs/sanity_embedding_gpu_v2.json').read_text())
 LIMIT=CFG['job_cutoff_seconds']
 
 def command(*values):
@@ -54,14 +54,20 @@ try:
     print('Pinned T5 hashes PASS',flush=True)
     env={**os.environ,'PYTHONPATH':str(ROOT/'src'),'OMP_NUM_THREADS':'2','MKL_NUM_THREADS':'2',
          'MPLBACKEND':'Agg','PYTORCH_ALLOC_CONF':'expandable_segments:True'}
+    subprocess.run([sys.executable,str(ROOT/'scripts/gpu_sanity_preflight.py')],
+                   env=env,check=True,timeout=max(1,LIMIT-(time.monotonic()-START)))
     remaining=LIMIT-(time.monotonic()-START)
     result=subprocess.run([sys.executable,'-u',str(ROOT/'scripts/run_embedding_sanity.py'),
-                           '--root',str(ROOT)],env=env,timeout=max(1,remaining))
+                           '--root',str(ROOT),'--gpu-only'],env=env,timeout=max(1,remaining))
     status='COMPLETE' if result.returncode==0 else 'WORKER_BLOCKED_OR_FAILED'
+    if result.returncode==0:
+        subprocess.run([sys.executable,str(ROOT/'scripts/check_embedding_sanity_cuda.py'),
+                        '--root',str(ROOT),'--cache',str(OUT)],env=env,check=True,
+                       timeout=max(1,LIMIT-(time.monotonic()-START)))
 finally:
     (OUT/'colab_session.json').write_text(json.dumps({'status':status,'elapsed_seconds':time.monotonic()-START,
         'total_timeout_seconds':LIMIT,'M1_training':False,'M2_training':False,'optimizer_steps':0}))
-    artifact=Path('/content/Sanity_results.private.zip')
+    artifact=Path('/content/Sanity_GPU_v2_results.private.zip')
     with zipfile.ZipFile(artifact,'w',zipfile.ZIP_DEFLATED) as z:
         for p in OUT.rglob('*'):
             if p.is_file(): z.write(p,str(p.relative_to(OUT)))
