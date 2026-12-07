@@ -15,6 +15,7 @@ def bridge_metrics(predicted, hard, *, clean_std: float, tail_threshold: float) 
     return {
         "n": len(hard), **correlations(predicted, hard),
         "r_squared": float(1 - np.sum(residual**2) / tss) if tss > 0 else None,
+        "rmse": float(rmse),
         "nrmse": float(rmse / clean_std),
         "tail_n": int(tail.sum()),
         "tail_mae": float(np.abs(residual[tail]).mean()) if tail.any() else None,

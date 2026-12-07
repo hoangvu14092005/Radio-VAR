@@ -17,6 +17,41 @@ from .prefix_sampling import sample_prefix
 from .teacher_forcing import codec_probabilities, predict, prepare, unpack_logits
 
 
+def _gradient_summary(gradients):
+    gradients = list(gradients)
+    present = [gradient.detach() for gradient in gradients if gradient is not None]
+    finite = all(bool(torch.isfinite(gradient).all()) for gradient in present)
+    nonzero = sum(bool(torch.count_nonzero(gradient)) for gradient in present)
+    norm = None
+    if finite and present:
+        squared = sum(gradient.double().cpu().square().sum() for gradient in present)
+        norm = float(torch.sqrt(squared))
+    elif finite:
+        norm = 0.0
+    return {
+        "tensor_count": len(gradients),
+        "none_tensor_count": sum(gradient is None for gradient in gradients),
+        "nonfinite_tensor_count": sum(
+            not bool(torch.isfinite(gradient).all()) for gradient in present
+        ),
+        "zero_tensor_count": sum(not bool(torch.count_nonzero(gradient)) for gradient in present),
+        "nonzero_tensor_count": nonzero,
+        "l2_norm": norm,
+        "all_connected": len(present) == len(gradients),
+        "finite": finite,
+        "nonzero": nonzero > 0,
+    }
+
+
+def _lora_gradient_summary(gradients, names):
+    groups = {"A": [], "B": []}
+    for gradient, name in zip(gradients, names, strict=True):
+        leaf = name.rsplit(".", 1)[-1]
+        if leaf in groups:
+            groups[leaf].append(gradient)
+    return {"all": _gradient_summary(gradients), **{name: _gradient_summary(items) for name, items in groups.items()}}
+
+
 def watermark_objective(runtime, example, adapters, bank: FeatureBank, soft_reader, bridge, target, *, hard_reader=None):
     cfg = runtime.cfg
     generated = None
@@ -31,15 +66,33 @@ def watermark_objective(runtime, example, adapters, bank: FeatureBank, soft_read
     probs = codec_probabilities(logits, runtime.schedule, cfg.patchify)
     features = bank.extract(probs, soft=True, fixed_prefix=prefix_bits)
     contributions = soft_reader.contributions(features)
-    score = bridge.predict(contributions.sum(-1) + soft_reader.bias)
+    soft_aggregate = contributions.sum(-1) + soft_reader.bias
+    score = bridge.predict(soft_aggregate)
     watermark = watermark_loss(score, target, cfg.watermark_temperature)
     kl = preservation(base, logits)
     loss = watermark + cfg.beta_kl * kl
     details = {
         "watermark": watermark, "kl": kl,
         "mean_score": float(score.detach().mean()),
+        "soft_aggregate_score": float(soft_aggregate.detach().mean()),
         "soft_score_by_scale": contributions.detach().mean(0).cpu().tolist(),
     }
+    if cfg.log_gradient_norms:
+        differentiable_indices = [i for i, value in enumerate(logits) if value.requires_grad]
+        logit_gradients = [None] * len(logits)
+        if watermark.requires_grad and differentiable_indices:
+            observed = torch.autograd.grad(
+                watermark, tuple(logits[i] for i in differentiable_indices),
+                retain_graph=True, allow_unused=True,
+            )
+            for index, gradient in zip(differentiable_indices, observed, strict=True):
+                logit_gradients[index] = gradient
+        details["_gradient_audit"] = {
+            "logit_definition": "per-scale guided, temperature-scaled logits passed to bit_probability",
+            "expected_connected_logit_scale_ids": [scale.index for scale in soft_reader.scales],
+            "logits_by_scale": {str(i): _gradient_summary([gradient])
+                                for i, gradient in enumerate(logit_gradients)},
+        }
     from .cycle import codec_objectives
     if cfg.training_mode in {"cycle", "cycle-only", "post-codec"}:
         cycle, post_score = codec_objectives(runtime, bank, hard_reader, probs, prefix_bits)
@@ -54,7 +107,8 @@ def watermark_objective(runtime, example, adapters, bank: FeatureBank, soft_read
     return loss, details
 
 
-def optimize(runtime, cfg, examples, output: Path, objective, *, kind: str, eval_prompts=(), identity=None):
+def optimize(runtime, cfg, examples, output: Path, objective, *, kind: str, eval_prompts=(), identity=None,
+             loss_audit=None):
     if not examples:
         raise ValueError("A training budget requires at least one example")
     output.mkdir(parents=True, exist_ok=True)
@@ -75,10 +129,14 @@ def optimize(runtime, cfg, examples, output: Path, objective, *, kind: str, eval
         "training_mode": cfg.training_mode, "cycle_scales": cfg.cycle_scales, "cycle_weight": cfg.cycle_weight,
         "cycle_temperature": cfg.cycle_temperature, "post_codec_weight": cfg.post_codec_weight,
         "dataset": [(x.sample_id, x.prompt, x.group, x.seed, str(x.rgb), sha256(x.rgb)) for x in examples],
+        "loss_audit": loss_audit,
     }
     seed_all(cfg.seed)
     adapters = install_lora(runtime.model, cfg.lora_modules, cfg.rank)
-    params = [p for p in runtime.model.parameters() if p.requires_grad]
+    named_params = [(name, parameter) for name, parameter in runtime.model.named_parameters()
+                    if parameter.requires_grad]
+    param_names = [name for name, _ in named_params]
+    params = [parameter for _, parameter in named_params]
     optimizer = torch.optim.AdamW(params, lr=cfg.learning_rate)
     use_grad_scaler = cfg.experiment_tag == "alt-t4-fp16"
     scaler = torch.cuda.amp.GradScaler(enabled=use_grad_scaler)
@@ -113,12 +171,14 @@ def optimize(runtime, cfg, examples, output: Path, objective, *, kind: str, eval
         torch.cuda.synchronize(runtime.device)
         torch.cuda.reset_peak_memory_stats(runtime.device)
         began = time.perf_counter()
-        numeric, gradients = {}, {}
+        numeric, gradients, micro_gradient_audit = {}, {}, []
         for micro in range(cfg.accumulate):
             example = examples[(step * cfg.accumulate + micro) % len(examples)]
             loss, details = objective(example, adapters)
+            objective_gradient_audit = details.pop("_gradient_audit", None)
             if not torch.isfinite(loss):
                 raise FloatingPointError(f"Non-finite loss at step {step + 1}")
+            micro_record = None if objective_gradient_audit is None else dict(objective_gradient_audit)
             for label, value in {"loss": loss, **details}.items():
                 if isinstance(value, list):
                     accumulated = numeric.get(label, [0.0] * len(value))
@@ -128,16 +188,28 @@ def optimize(runtime, cfg, examples, output: Path, objective, *, kind: str, eval
                         value.detach() if torch.is_tensor(value) else value
                     ) / cfg.accumulate
                 if torch.is_tensor(value) and cfg.log_gradient_norms and label != "loss":
-                    parts = torch.autograd.grad(value, params, retain_graph=True, allow_unused=True)
-                    norms = [p.detach().float().square().sum() for p in parts if p is not None]
-                    norm = float(torch.stack(norms).sum().sqrt()) if norms else 0.0
-                    gradients[label] = gradients.get(label, 0.0) + norm / cfg.accumulate
+                    parts = (torch.autograd.grad(value, params, retain_graph=True, allow_unused=True)
+                             if value.requires_grad else (None,) * len(params))
+                    component_summary = _lora_gradient_summary(parts, param_names)
+                    norm = component_summary["all"]["l2_norm"]
+                    gradients[label] = (None if norm is None else
+                                        (gradients.get(label, 0.0) or 0.0) + norm / cfg.accumulate)
+                    if micro_record is not None:
+                        micro_record.setdefault("lora_gradients_by_loss", {})[label] = component_summary
+                        if label == "watermark":
+                            micro_record["watermark_loss_to_lora"] = component_summary
+            if micro_record is not None:
+                micro_gradient_audit.append(micro_record)
             scaler.scale(loss / cfg.accumulate).backward()
         if use_grad_scaler:
             scaler.unscale_(optimizer)
         gradients_finite = all(
             parameter.grad is None or bool(torch.isfinite(parameter.grad).all())
             for parameter in params
+        )
+        gradient_none_parameters = sum(parameter.grad is None for parameter in params)
+        gradient_nonzero_parameters = sum(
+            parameter.grad is not None and bool(torch.count_nonzero(parameter.grad)) for parameter in params
         )
         if use_grad_scaler:
             grad_values = [parameter.grad.detach() for parameter in params if parameter.grad is not None]
@@ -177,7 +249,11 @@ def optimize(runtime, cfg, examples, output: Path, objective, *, kind: str, eval
                         "attention_backend": cfg.attention_backend, "amp_scale": new_scale,
                         "amp_overflow_skipped_step": amp_overflow,
                         "amp_gradients_finite": gradients_finite,
+                        "gradient_none_parameter_count": gradient_none_parameters,
+                        "gradient_nonzero_parameter_count": gradient_nonzero_parameters,
                         "amp_zero_gradient_fraction": zero_gradient_fraction,
+                        **({"gradient_audit": {"micro_batches": micro_gradient_audit}}
+                           if loss_audit is not None and cfg.log_gradient_norms else {}),
                         "step_seconds": time.perf_counter() - began,
                         "peak_allocated_bytes": torch.cuda.max_memory_allocated(runtime.device),
                         "peak_reserved_bytes": torch.cuda.max_memory_reserved(runtime.device)})
@@ -212,8 +288,82 @@ def optimize(runtime, cfg, examples, output: Path, objective, *, kind: str, eval
         torch.equal(getattr(adapters[name], key).detach().cpu(), saved["adapter"][name][key])
         for name in adapters for key in ("a", "b")
     )
+    if loss_audit is not None:
+        audit = _loss_gradient_report(loss_audit, results, enabled=cfg.log_gradient_norms)
+        audit_path = output / "loss_gradient_audit.json"
+        write_json(audit_path, audit)
+        summary["loss_gradient_audit"] = "loss_gradient_audit.json"
+        summary["loss_gradient_audit_hash"] = sha256(audit_path)
     write_json(output / "optimization.json", summary)
     return summary
+
+
+def _loss_gradient_report(loss_audit, results, *, enabled):
+    steps = []
+    checks = {
+        "selected_logit_gradients_connected": [],
+        "selected_logit_gradients_finite": [],
+        "selected_logit_gradients_nonzero": [],
+        "watermark_lora_gradients_connected": [],
+        "watermark_lora_gradients_finite": [],
+        "watermark_lora_gradient_nonzero": [],
+        "full_objective_gradients_connected": [],
+        "full_objective_gradients_finite": [],
+        "full_objective_gradient_nonzero": [],
+    }
+    for result in results:
+        audit = result.get("gradient_audit")
+        if audit is None:
+            continue
+        steps.append({
+            "step": result["step"],
+            "mean_watermark_loss": result.get("watermark"),
+            "mean_final_soft_aggregate": result.get("soft_aggregate_score"),
+            "mean_bridged_score": result.get("mean_score"),
+            "full_objective_lora_gradient_norm_before_clip": result.get("gradient_norm"),
+            "full_objective_gradient_none_parameter_count": result.get("gradient_none_parameter_count"),
+            "full_objective_gradient_nonzero_parameter_count": result.get("gradient_nonzero_parameter_count"),
+            "full_objective_gradients_finite": result.get("amp_gradients_finite"),
+            "micro_batches": audit["micro_batches"],
+        })
+        checks["full_objective_gradients_connected"].append(
+            result.get("gradient_none_parameter_count") == 0
+        )
+        checks["full_objective_gradients_finite"].append(result.get("amp_gradients_finite") is True)
+        checks["full_objective_gradient_nonzero"].append(
+            result.get("gradient_nonzero_parameter_count", 0) > 0
+        )
+        for micro in audit["micro_batches"]:
+            expected = micro["expected_connected_logit_scale_ids"]
+            logits_by_scale = micro["logits_by_scale"]
+            for scale_id in expected:
+                metric = logits_by_scale[str(scale_id)]
+                checks["selected_logit_gradients_connected"].append(metric["all_connected"])
+                checks["selected_logit_gradients_finite"].append(metric["finite"])
+                checks["selected_logit_gradients_nonzero"].append(metric["nonzero"])
+            lora = micro.get("watermark_loss_to_lora")
+            if lora is not None:
+                checks["watermark_lora_gradients_connected"].append(lora["all"]["all_connected"])
+                checks["watermark_lora_gradients_finite"].append(lora["all"]["finite"])
+                checks["watermark_lora_gradient_nonzero"].append(lora["all"]["nonzero"])
+    checked = {name: bool(values) and all(values) for name, values in checks.items()}
+    if not enabled or not steps:
+        status = "NOT_COLLECTED"
+    elif all(checked.values()) and len(steps) == len(results):
+        status = "PASS"
+    elif not all(checked.values()):
+        status = "FAIL"
+    else:
+        status = "PARTIAL"
+    return {
+        "schema_version": 1,
+        "evidence": "runtime-observed training gradients",
+        "status": status,
+        "objective": loss_audit,
+        "steps": steps,
+        "checks": checked,
+        "zero_gradient_note": "LoRA A can have zero gradient on the first step because LoRA B initializes to zero; total watermark-to-LoRA gradient must remain nonzero.",
+    }
 
 
 def restore_adapter(runtime, cfg, path: Path):

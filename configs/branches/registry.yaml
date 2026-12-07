@@ -1,0 +1,84 @@
+# Registered remediation branches for G3 rule engine -> G4 development
+schema_version: 1
+max_dev_rounds: 2
+max_variants_per_round: 3
+
+branches:
+  INTEGRATION_FIX:
+    priority: 1
+    description: "Fix confirmed hook/logit direction, canonical bit order, or RNG/parity defect."
+    requires_re_pilot: true
+    variants:
+      - id: fix_canonical_order
+        params: {verify_bit_order: true, verify_sign_broadcast: true}
+
+  BASELINE_PARITY:
+    priority: 2
+    description: "Resolve shared pipeline/fork/setting issue when BitMark positive control also fails on original."
+    requires_re_pilot: true
+    variants:
+      - id: bitmark_paper_protocol_check
+        params: {cfg: 4.0, random_crop_ratio: 0.70, separate_protocol_report: true}
+
+  KEY_INTEGRITY:
+    priority: 3
+    description: "Verify key derivation, domain separation, sign alignment, and A/B key specificity."
+    requires_re_pilot: true
+    variants:
+      - id: key_domain_audit
+        params: {verify_hkdf_domain: true, verify_swap_key: true}
+
+  SAMPLER:
+    priority: 4
+    description: "Address soft->hard signal loss across sampling filters (top-k/top-p/temperature) and guidance dose."
+    variants:
+      - id: sampler_pre_filter_kappa_035
+        params: {scales: [2, 12], kappa: 0.35, guidance_point: pre_filter, kl_match_tol: 0.10}
+      - id: sampler_pre_filter_kappa_050
+        params: {scales: [2, 12], kappa: 0.50, guidance_point: pre_filter, kl_match_tol: 0.10}
+      - id: sampler_adaptive_clip_kappa_040
+        params: {scales: [2, 12], kappa: 0.40, guidance_point: pre_filter, grad_clip: 2.0, kl_match_tol: 0.10}
+
+  SCALE_DOSE:
+    priority: 5
+    description: "Evaluate matched-dose scale allocation (s2 vs s12 vs s2+s12 or mid-scales) under F3 readout."
+    variants:
+      - id: dose_s2_only
+        params: {scales: [2], kappa: 0.35, kl_match_tol: 0.10}
+      - id: dose_s12_only
+        params: {scales: [12], kappa: 0.35, kl_match_tol: 0.10}
+      - id: dose_s2_s6_s12
+        params: {scales: [2, 6, 12], kappa: 0.25, kl_match_tol: 0.10}
+
+  CODEC_SURVIVAL:
+    priority: 6
+    description: "Mitigate bit/feature attenuation across VAE decode -> RGB 8-bit PNG -> VAE FP32 re-encode."
+    variants:
+      - id: codec_reliability_detector
+        params: {embed_scales: [2, 12], detector_weighting: reliability_dev, keep_original_32d_report: true}
+      - id: codec_reliability_guidance
+        params: {embed_scales: [2, 12], guidance_weighting: reliability_dev, kappa: 0.30}
+      - id: codec_trace_selected_scales
+        params: {embed_scales: "from_trace_top_survival", kappa: 0.25, kl_match_tol: 0.10}
+
+  CROP_GEOMETRY:
+    priority: 7
+    description: "Address 10% border crop + bicubic resize misalignment via calibrated regional/multi-region readout."
+    variants:
+      - id: crop_center_mask_readout
+        params: {region_mode: center_mask_80pct, aggregation: single_center, calibrate_exact: true}
+      - id: crop_multiregion_mean
+        params: {region_mode: grid_2x2_plus_center, aggregation: mean, calibrate_exact: true}
+      - id: crop_multiregion_top2
+        params: {region_mode: grid_2x2_plus_center, aggregation: top_k_mean, top_k: 2, calibrate_exact: true}
+
+  DETECTOR:
+    priority: 8
+    description: "Upgrade detector readout (uniform vs diagonal reliability vs ridge-regularized covariance) on fixed embedding."
+    variants:
+      - id: detector_diagonal_snr
+        params: {detector_type: diagonal_snr, blocks: [f1_s2, f2_s2, f1_s12, f2_s12], keep_original_32d_report: true}
+      - id: detector_ridge_cov_01
+        params: {detector_type: ridge_covariance, ridge_lambda: 0.1, blocks: [f1_s2, f2_s2, f1_s12, f2_s12], keep_original_32d_report: true}
+      - id: detector_ridge_cov_05
+        params: {detector_type: ridge_covariance, ridge_lambda: 0.5, blocks: [f1_s2, f2_s2, f1_s12, f2_s12], keep_original_32d_report: true}

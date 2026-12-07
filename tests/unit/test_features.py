@@ -3,6 +3,7 @@ import torch
 
 from kmbc.adapters.infinity_codec import codec_to_prediction, pack_msb, prediction_to_codec, unpack_msb
 from kmbc.features.feature_bank import FeatureBank
+from kmbc.evaluation.scale_audit import raw_feature_provenance
 from kmbc.reader.key_manager import hkdf, keyed_order
 from kmbc.reader.soft_reader import bit_probability
 
@@ -25,6 +26,25 @@ def test_batch_independence_and_centered_statistic():
     assert "cov:0,1" in result.names
     for i in range(len(bits)):
         assert torch.equal(bank.extract([bits[i:i + 1]])[0].values, result.values[i:i + 1])
+
+
+def test_raw_feature_provenance_records_grid_mapping_and_signed_input():
+    bits = torch.zeros((2, 2, 3, 32), dtype=torch.uint8)
+    bits[..., ::2] = 1
+    report = raw_feature_provenance([bits], source="synthetic test fixture", groups=("F3",))
+    scale = report["scales"][0]
+    assert scale["binary_code"]["shape"] == [2, 2, 3, 32]
+    assert scale["binary_code"]["dtype"] == "uint8"
+    assert scale["binary_code"]["observed_values"] == [0, 1]
+    assert scale["feature_tensor"]["shape"] == [2, 2, 3, 32]
+    assert scale["feature_tensor"]["dtype"] == "float32"
+    assert scale["feature_tensor"]["used_by"] == ["Intra", "Spatial"]
+    assert scale["intra"]["pair_count"] == 31
+    assert scale["spatial"]["horizontal_pairs_per_image"] == 4
+    assert scale["spatial"]["vertical_pairs_per_image"] == 3
+    assert scale["spatial"]["total_pairs_in_batch"] == 14
+    with pytest.raises(ValueError, match="observed codec grids"):
+        raw_feature_provenance([bits.flatten(1, 2)], source="synthetic test fixture")
 
 
 def test_conditional_soft_determinism_and_finite_gradient():

@@ -31,9 +31,25 @@ def feature_retention(original, reencoded):
     for i, (a, b) in enumerate(zip(original, reencoded)):
         if a.names != b.names or a.values.shape != b.values.shape or len(a.values) < 2:
             raise ValueError(f"Feature retention needs matched samples and schema at scale {i}")
-        for dim, name in enumerate(a.names):
+        invalid = set(a.invalid)
+        value_names = [name for name in a.names if name not in invalid]
+        if len(value_names) != a.values.shape[1]:
+            raise ValueError(
+                f"Feature names do not align with valid value columns at scale {i}: "
+                f"{len(value_names)} names for {a.values.shape[1]} columns"
+            )
+        for dim, name in enumerate(value_names):
             x, y = a.values[:, dim].detach().cpu().numpy(), b.values[:, dim].detach().cpu().numpy()
+            rmse = float(np.sqrt(np.mean((x - y) ** 2)))
+            trace_norm = float(np.linalg.norm(x))
+            eps = 1e-12
+            trace_variance = float(np.var(x, ddof=1))
+            rgb_variance = float(np.var(y, ddof=1))
             output.append({"scale": i, "feature": name, "n": len(x),
-                           "variance": float(np.var(x, ddof=1)), "rgb_variance": float(np.var(y, ddof=1)),
-                           "rmse": float(np.sqrt(np.mean((x - y)**2))), **correlations(x, y)})
+                           "variance": trace_variance, "rgb_variance": rgb_variance,
+                           "variance_ratio_rgb_over_trace": rgb_variance / (trace_variance + eps),
+                           "rmse": rmse, "nrmse_trace_std": rmse / (np.sqrt(trace_variance) + eps),
+                           "relative_l2_error": float(np.linalg.norm(x - y) / (trace_norm + eps)),
+                           "mean_shift_over_trace_std": float((y.mean() - x.mean()) / (np.sqrt(trace_variance) + eps)),
+                           **correlations(x, y)})
     return output

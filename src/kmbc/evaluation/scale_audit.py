@@ -1,10 +1,68 @@
 """Clean-only scale ranking, feature covariance and ablation definitions."""
 import csv
+from hashlib import sha256
 from pathlib import Path
 
 import numpy as np
+import torch
 
+from kmbc.features.base import signed
 from .statistics import correlations
+
+
+def raw_feature_provenance(scales, *, source, groups=(), bit_order=None, cyclic=True):
+    """Describe the hard bit grids and exact signed tensors consumed by features."""
+    records = []
+    groups = set(groups)
+    for scale_id, bits in enumerate(scales):
+        if bits.ndim != 4 or min(bits.shape) < 1:
+            raise ValueError("Expected observed codec grids with shape [batch, height, width, bits]")
+        z = signed(bits, soft=False)
+        batch, height, width, bit_width = bits.shape
+        order = tuple(range(bit_width)) if bit_order is None else tuple(bit_order)
+        if sorted(order) != list(range(bit_width)):
+            raise ValueError("Bit ordering must be a permutation of the tensor bit axis")
+        right = order[1:] + (order[:1] if cyclic else ())
+        left = order[:len(right)]
+        pair_bytes = np.asarray(list(zip(left, right)), dtype="<i4").reshape(-1, 2).tobytes()
+        observed = sorted(int(value) for value in torch.unique(bits.detach()).cpu().tolist())
+        horizontal = height * max(width - 1, 0)
+        vertical = max(height - 1, 0) * width
+        intra_used = bool(groups & {"F1", "F3"})
+        spatial_used = bool(groups & {"F2", "F3"})
+        records.append({
+            "scale_id": scale_id,
+            "source": source,
+            "binary_code": {
+                "shape": list(bits.shape), "layout": "[batch, height, width, bits]",
+                "dtype": str(bits.dtype).removeprefix("torch."), "device": str(bits.device),
+                "bit_axis": 3, "bit_width": bit_width,
+                "allowed_values": [0, 1], "observed_values": observed,
+                "channel_order": "native codec output order; channel indices preserved without reordering",
+            },
+            "feature_tensor": {
+                "used_by": [name for name, used in (("Intra", intra_used), ("Spatial", spatial_used)) if used],
+                "shape": list(z.shape),
+                "dtype": str(z.dtype).removeprefix("torch."), "value_mapping": "z = 2 * bit - 1",
+                "observed_values": [2 * value - 1 for value in observed], "value_domain": [-1, 1],
+            },
+            "intra": {
+                "status": "computed" if intra_used else "not_requested_by_feature_groups",
+                "cyclic": cyclic, "pair_count": len(left),
+                "ordering": "natural channel order" if bit_order is None else "keyed/custom channel order",
+                "pair_order_sha256": sha256(pair_bytes).hexdigest(),
+            },
+            "spatial": {
+                "status": "computed" if spatial_used else "not_requested_by_feature_groups",
+                "mapping": "grid coordinates (i,j); row-major flatten index i*width+j",
+                "horizontal_pairs_per_image": horizontal,
+                "vertical_pairs_per_image": vertical,
+                "total_pairs_per_image": horizontal + vertical,
+                "total_pairs_in_batch": (horizontal + vertical) * batch,
+                "aggregation": "equal mean of available horizontal/vertical direction means; no boundary wrap",
+            },
+        })
+    return {"evidence": "runtime-observed tensor metadata", "scales": records}
 
 
 def characterize(retention, *, min_variance, min_pearson, budget, stability=None):
@@ -13,8 +71,17 @@ def characterize(retention, *, min_variance, min_pearson, budget, stability=None
         valid = [row for row in retention if row["scale"] == scale and row["rgb_variance"] >= min_variance
                  and row["pearson"] is not None]
         retained = [row for row in valid if row["pearson"] >= min_pearson]
+        pearson_values = [row["pearson"] for row in valid]
+        spearman_values = [row["spearman"] for row in valid if row["spearman"] is not None]
+        relative_errors = [row["relative_l2_error"] for row in valid]
         result.append({"scale": scale, "valid_features": len(valid), "retained_features": len(retained),
                        "pearson": float(np.mean([row["pearson"] for row in valid])) if valid else None,
+                       "pearson_median": float(np.median(pearson_values)) if pearson_values else None,
+                       "pearson_min": float(np.min(pearson_values)) if pearson_values else None,
+                       "pearson_q10": float(np.quantile(pearson_values, .10)) if pearson_values else None,
+                       "spearman_mean": float(np.mean(spearman_values)) if spearman_values else None,
+                       "relative_l2_error_median": float(np.median(relative_errors)) if relative_errors else None,
+                       "relative_l2_error_q90": float(np.quantile(relative_errors, .90)) if relative_errors else None,
                        "robustness_pearson": None if stability is None else stability.get(scale)})
     valid_ids = [row["scale"] for row in result if row["valid_features"]]
     chunks = [x.tolist() for x in np.array_split(valid_ids, 3)]

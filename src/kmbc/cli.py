@@ -15,7 +15,7 @@ from kmbc.data.prompts import canonical_prompt, load_examples
 from kmbc.evaluation.architecture_audit import source_schedule
 from kmbc.evaluation.controllability import Status, m1_gate
 from kmbc.evaluation.experiments import (
-    bank_from, bridge_experiment, collect_codes, collect_soft, evaluate_pair, fit_bundle, manifest_reader,
+    bank_from, bridge_experiment, collect_codes, collect_soft, compare_feature_groups, evaluate_pair, fit_bundle, manifest_reader,
     pilot_scale_audit, read_scores, validate_independence, validate_reader_sampling,
 )
 from kmbc.reader.serialization import load_reader
@@ -28,7 +28,7 @@ from kmbc.utils.reproducibility import seed_all
 
 ROOT = Path(__file__).resolve().parents[2]
 COMMANDS = (
-    "doctor", "audit", "smoke-cpu", "smoke-gpu", "generate", "audit-features", "fit-reader",
+    "doctor", "audit", "smoke-cpu", "smoke-gpu", "generate", "audit-features", "compare-feature-groups", "fit-reader",
     "fit-bridge", "gradient-transfer", "train-m1", "evaluate-m1", "baseline-bitmark", "train-m2",
     "evaluate-m2", "summarize-m2", "signal-transfer", "compare", "feasibility", "checkpoints",
     "quality", "evaluate-bitmark", "select-scales", "extract-quality", "prepare-m2-full", "train-m2-full",
@@ -301,6 +301,8 @@ def dispatch(args, cfg, out):
         from kmbc.reader.key_manager import load_key
         key = load_key(path(cfg.key_file, label="key_file")) if cfg.keyed_pairs else None
         return pilot_scale_audit(runtime, rows(cfg, "images")[:cfg.max_images], bank_from(cfg, key=key), out)
+    if command == "compare-feature-groups":
+        return compare_feature_groups(runtime, rows(cfg, "images")[:cfg.max_images], out, cfg)
     if command == "fit-reader":
         from kmbc.reader.key_manager import load_key
         roles = {label: path(getattr(cfg, label), label=label)
@@ -426,13 +428,38 @@ def teacher_training(runtime, cfg, out):
         raise Blocked("Reader requires independent threshold calibration")
     target = threshold + cfg.margin * data["calibration_std"]
     bridge = AffineBridge(**result["affine"])
+    loss_audit = {
+        "score_path": {
+            "input": "final aggregate Soft Reader score",
+            "formula": "sum(weighted per-scale contributions) + Soft Reader bias",
+            "bridge": {"alpha": bridge.slope, "beta": bridge.intercept,
+                       "formula": "alpha * soft_score + beta"},
+            "watermark_score_is_post_bridge": True,
+            "watermark_term_in_total_objective": cfg.training_mode != "cycle-only",
+        },
+        "watermark_loss": {
+            "formula": "mean(softplus((target - bridged_score) / temperature))",
+            "target": target,
+            "temperature": cfg.watermark_temperature,
+        },
+        "objective_terms": {
+            "kl_weight": cfg.beta_kl,
+            "cycle_weight": cfg.cycle_weight if cfg.training_mode in {"cycle", "cycle-only"} else 0.0,
+            "post_codec_weight": cfg.post_codec_weight if cfg.training_mode == "post-codec" else 0.0,
+            "post_codec_watermark_uses_bridge": False if cfg.training_mode == "post-codec" else None,
+            "post_codec_score_source": "Hard Reader after differentiable codec re-encode"
+            if cfg.training_mode == "post-codec" else None,
+        },
+        "gradient_capture_enabled": cfg.log_gradient_norms,
+    }
 
     def objective(ex, adapters):
         return watermark_objective(runtime, ex, adapters, bank, soft, bridge, target, hard_reader=hard)
 
     mode = "no-cycle" if cfg.training_mode == "pilot-gradient" else cfg.training_mode
     return optimize(runtime, cfg, examples, out, objective, kind=f"M1-{mode}", eval_prompts=independent,
-                    identity={"reader": sha256(reader_path), "bridge": sha256(bridge_path), "target": target})
+                    identity={"reader": sha256(reader_path), "bridge": sha256(bridge_path), "target": target},
+                    loss_audit=loss_audit)
 
 
 def evaluation_command(runtime, cfg, out, *, student):

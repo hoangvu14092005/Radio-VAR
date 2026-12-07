@@ -11,6 +11,7 @@ from kmbc.data.splits import validate_splits
 from kmbc.training.cycle import straight_through
 from kmbc.training.lora import disabled, install_lora
 from kmbc.training.losses import normal_bit_loss, preservation
+from kmbc.training.trainer_m1 import _gradient_summary, _loss_gradient_report
 from kmbc.training.teacher_forcing import unpack_logits
 
 
@@ -43,6 +44,39 @@ def test_preservation_detaches_base_and_bit_cross_entropy_convention():
     labels = torch.tensor([[[1, 0], [1, 0]]])
     assert normal_bit_loss(binary, labels, schedule, reweight=True) < .001
     assert normal_bit_loss(binary, 1-labels, schedule) > 9.
+
+
+def test_gradient_summary_reports_missing_nonfinite_and_zero_tensors():
+    measured = _gradient_summary([torch.tensor([3., 4.]), None, torch.zeros(2)])
+    assert measured["l2_norm"] == 5.0
+    assert measured["none_tensor_count"] == 1
+    assert measured["zero_tensor_count"] == 1
+    assert measured["nonzero_tensor_count"] == 1
+    assert not measured["all_connected"] and measured["finite"] and measured["nonzero"]
+    invalid = _gradient_summary([torch.tensor([float("nan")])])
+    assert invalid["nonfinite_tensor_count"] == 1
+    assert invalid["l2_norm"] is None and not invalid["finite"]
+
+
+def test_loss_gradient_audit_checks_synthetic_connected_path():
+    connected = _gradient_summary([torch.tensor([1.0, 2.0])])
+    result = {
+        "step": 1, "watermark": 0.4, "mean_score": 1.3, "soft_aggregate_score": 0.8,
+        "gradient_norm": 2.0, "gradient_none_parameter_count": 0,
+        "gradient_nonzero_parameter_count": 1, "amp_gradients_finite": True,
+        "gradient_audit": {"micro_batches": [{
+            "expected_connected_logit_scale_ids": [0], "logits_by_scale": {"0": connected},
+            "watermark_loss_to_lora": {"all": connected},
+        }]},
+    }
+    report = _loss_gradient_report({"synthetic_fixture": True}, [result], enabled=True)
+    assert report["status"] == "PASS"
+    disconnected = {**connected, "all_connected": False}
+    broken = {**result, "gradient_audit": {"micro_batches": [{
+        "expected_connected_logit_scale_ids": [0], "logits_by_scale": {"0": disconnected},
+        "watermark_loss_to_lora": {"all": disconnected},
+    }]}}
+    assert _loss_gradient_report({}, [broken], enabled=True)["status"] == "FAIL"
 
 
 def test_contamination_preserves_rgb_order_and_discards_teacher_bits():

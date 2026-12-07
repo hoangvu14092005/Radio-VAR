@@ -5,6 +5,7 @@
 ## Tệp cần tải lên
 
 - `01_p0_audit_colab.ipynb` — notebook Colab.
+- `02_stage_a_feature_comparison.ipynb` — notebook thí nghiệm riêng để so F1/Intra, F2/Spatial, F3/kết hợp và F4/BitMark-style trên manifest Stage A đã có; không sinh lại ảnh.
 - `radio_var_p0_bundle.zip` — gói code/config nhẹ, khoảng 100 KB.
 
 Mở notebook bằng Google Colab, chọn **Runtime → Change runtime type → GPU**, rồi chạy lần lượt các cell. Cell đầu sẽ mở hộp thoại để tải `radio_var_p0_bundle.zip` lên runtime. `/content` là bộ nhớ tạm của phiên Colab; khi runtime bị reset, cần tải ZIP lên lại.
@@ -17,6 +18,10 @@ Mở notebook bằng Google Colab, chọn **Runtime → Change runtime type → 
 4. Kết quả được đóng gói thành `kmbc_p0_results.zip` để tải về.
 
 Colab thay đổi GPU và dung lượng khả dụng theo phiên. Nếu preflight báo không đủ dung lượng hoặc GPU không hỗ trợ bfloat16, dừng ở P0 tĩnh; notebook sẽ không cố tải checkpoint trong điều kiện đó.
+
+## So sánh feature Stage A
+
+Mở `02_stage_a_feature_comparison.ipynb`, tải bundle mới và chạy lần lượt các cell setup. Cell so sánh tìm manifest Stage A `alt-t4-fp16` có 32 mẫu trong `/content/kmbc_p0_results`; nếu runtime mới, upload ZIP Stage A đã lưu. Nó không chạy `generate`. Một lần gọi CLI nạp model rồi so sánh các nhóm trên cùng trace/PNG và các phép biến đổi. Kết quả nằm trong `feature_group_comparison.csv` và thư mục từng feature group. Các số là exploratory trên 32 mẫu, không phải watermark detection hay benchmark chính.
 
 ## Cập nhật bundle
 

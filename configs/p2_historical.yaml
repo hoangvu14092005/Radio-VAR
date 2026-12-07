@@ -1,0 +1,57 @@
+# Pinned historical P2 generation & scoring protocol (for G0 parity & G1 replay)
+protocol_name: p2_historical_v1
+recorded_commits:
+  generation_commit: 4d87a8c
+  scoring_commit: b3aec96
+
+generation:
+  model_profile: infinity_2b_reg
+  vae_profile: infinity_vae_d32reg
+  cfg: 3.0
+  temperature: 1.0
+  top_k: 900
+  top_p: 0.97
+  kappa: 0.25
+  vae_reencode_dtype: float32
+  expected_num_scales: 13
+  baseline_embedder: f3_s2_s12_uniform
+  baseline_scales: [2, 12]
+  baseline_groups: [F1, F2]
+
+ledger:
+  expected_total_images: 632
+  normalization_clean: 32
+  calibration_clean: 100
+  evaluation_groups: 100
+  images_per_eval_group: 5  # 1 clean + 4 watermarked (4 keys)
+  wrong_keys_per_image: 5
+  feature_blocks: [f1_s2, f2_s2, f1_s12, f2_s12]
+  embedders: [f3_s2_s12, hybrid_f1_s2_f2_s12, f2_s12, f2_s2_s12]
+  detectors: [f3_s2_s12, hybrid_f1_s2_f2_s12, f2_s12, f2_s2_s12]
+
+transforms:
+  - name: original
+    params: {}
+  - name: jpeg
+    params: {quality: 75}
+  - name: resize
+    params: {scale_factor: 0.5, interpolation: bicubic}
+  - name: crop
+    params: {margin_fraction: 0.10, interpolation: bicubic, antialias: true}
+  - name: blur
+    params: {sigma: 1.0}
+  - name: noise
+    params: {sigma_255: 5.0, deterministic_seed: true}
+
+threshold:
+  historical_rule: rank_99_of_100_strict_greater
+  historical_order_k: 99
+  historical_n: 100
+  new_rule: conformal_rank_strict_greater
+  nominal_fpr: 0.01
+
+parity_tolerances:
+  count_exact: true
+  id_exact: true
+  metric_rounding_abs_tol: 0.00005
+  pooled_auc_formula: "(5 * auc_wrong + auc_clean) / 6"

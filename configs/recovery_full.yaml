@@ -1,0 +1,100 @@
+campaign: p2_recovery_v1
+mode: autonomous_registered_branches
+baseline: f3_s2_s12_uniform
+historical_config: configs/p2_historical.yaml
+branch_registry: configs/branches/registry.yaml
+
+runtime:
+  # Set to alt-t4-fp16 on Colab T4 (SM75), or main on A100/L4/H100 (BF16).
+  # "auto" selects alt-t4-fp16 on SM75 and main when CUDA BF16 is supported.
+  experiment_tag: auto
+  infinity_config: configs/alt_t4_fp16.yaml
+  infinity_config_bf16: configs/infinity_2b.yaml
+  bitmark_python: ""
+  vae_reencode_dtype: float32
+  replay_dtype: float64
+  device: cuda
+
+inputs:
+  # Path to P2-results.private.zip (or extracted P2 cache directory) on Drive/local
+  p2_archive_path: ""
+  p2_archive_sha256: ""
+  # Optional external prompt/caption JSONL for G6 (must provide >= 2528 unique prompts/seeds)
+  prompt_pool_path: ""
+  # Private vault directory (outside public release, never committed to Git)
+  key_vault_dir: ""
+  # Root output directory for runs (point to shared Google Drive folder on Colab)
+  runs_root: runs
+  release_root: release
+
+budget:
+  gpu_hours_cap: 30.0
+  paid_gpu_vnd_cap: 0
+  max_dev_rounds: 2
+  max_variants_per_round: 3
+  retry_transient: 2
+  fallback_diagnostic_images: 48
+  free_disk_margin_ratio: 0.20
+
+pilot:
+  groups: 24
+  keys: 2
+  transforms: [original, crop]
+
+bitmark_control:
+  pairs: 24
+  delta: 2.0
+  context_window: 2
+  watermark_scales: 2
+  transforms: [original, crop]
+
+development:
+  groups_per_round: 24
+  keys_per_config: 2
+  normalization_clean_max: 128
+  calibration_clean: 200
+  transforms: [original, jpeg, resize, crop, blur, noise]
+
+validation:
+  normalization_clean: 32
+  normalization_clean_complex: 128
+  calibration_clean: 1000
+  pairs: 400
+  extra_clean: 600
+  keys: 4
+  wrong_keys_per_image: 5
+  transforms: [original, jpeg, resize, crop, blur, noise]
+
+threshold:
+  nominal_fpr: 0.01
+  rule: conformal_rank_strict_greater
+
+gates:
+  min_tpr: 0.50
+  min_auc_all: 0.80
+  max_fpr: 0.05
+  max_tpr_drop: 0.20
+  max_top2: 0.20
+  min_mean_shift_exclusive: 0.0
+  min_dim_ratio: -0.25
+
+quality:
+  clip_model_id: openai/clip-vit-base-patch32
+  clip_local_path: ""
+  clip_delta_lower_ci_min: -0.01
+  max_severe_error_increase: 0.05
+  blind_pairs: 100
+
+bootstrap:
+  replicates: 10000
+  unit: prompt_seed_group
+  confidence: 0.95
+  seed: 20261207
+
+execution:
+  checkpoint: complete_group
+  open_p3: false
+  keep_keys_private: true
+  smoke_f3_pairs: 4
+  smoke_bitmark_pairs: 4
+  diagnose_drop_triage_ratio: 0.30
