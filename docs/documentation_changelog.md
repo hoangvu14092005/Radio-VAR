@@ -4,7 +4,7 @@
 
 ## Kế hoạch phục hồi P2 v1.2 — 07/12/2026
 
-Phân công [hai người chạy song song](p2_recovery_implementation_plan.md#phân-công-hai-người-làm-song-song). Một người giữ cache P2 và chạy trace F3, người còn lại chạy đối chứng BitMark và kiểm chất lượng. G6 chia ledger theo nhóm với hai checkpoint riêng và chấm tập trung sau khi ghép đủ dữ liệu. Kế hoạch ở trạng thái đề xuất.
+Phân công [hai người chạy song song](p2_recovery_implementation_plan.md#phân-công-hai-người-làm-song-song). Một người giữ cache P2 và chạy trace F3, người còn lại chạy đối chứng BitMark và kiểm chất lượng. G6 chia ledger theo nhóm với hai checkpoint riêng và chấm tập trung sau khi ghép đủ dữ liệu. [Hướng dẫn bàn giao v1.0](p2_g0_g3_parallel_runbook.md) cụ thể hóa phạm vi hiện tại đến G3, điều kiện mở pilot trên ledger chung và mẫu báo tiến độ. Kế hoạch chưa thực thi.
 
 ## Kế hoạch phục hồi P2 v1.1 — 07/12/2026
 

@@ -6,6 +6,8 @@
 
 [Kế hoạch phục hồi P2 v1.2](../../docs/p2_recovery_implementation_plan.md) phân công một người kiểm cache và chạy F3, người còn lại chuẩn bị và chạy đối chứng BitMark. Các lệnh bên dưới phục vụ lượt P2 lịch sử, dùng làm tham chiếu khi xác minh và lập phiên mới.
 
+Đọc [hướng dẫn dành cho hai người](../../docs/p2_g0_g3_parallel_runbook.md) để chuẩn bị và chạy cùng ledger 24 prompt/seed, rồi dừng ở G3.
+
 ## Tiến độ đã xác minh
 
 | Phần | Đã lưu | Tổng dự kiến |

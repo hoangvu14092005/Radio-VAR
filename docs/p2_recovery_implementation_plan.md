@@ -2,6 +2,8 @@
 
 **Phiên bản 1.2 · 07/12/2026 · Kế hoạch cho hai người, chưa thực thi.**
 
+**Đợt bàn giao hiện tại dừng ở G3.** Dùng [hướng dẫn chạy song song G0–G3](p2_g0_g3_parallel_runbook.md) để phân công, mở pilot sau khi tái chấm khớp và gộp kết quả. Các phần G4–G7 bên dưới là lộ trình tham chiếu cho một quyết định sau.
+
 **Thứ tự ưu tiên:** kiểm toán và tái chấm dữ liệu P2 đã lưu → truy dấu tín hiệu trên pilot hai khóa → thử một nhánh sửa có căn cứ → xác nhận một ứng viên trên dữ liệu mới. Giữ F3 trọng số đều ở s2+s12 làm mốc với quyết định lịch sử `NO_WINNER`. Chiến dịch kết thúc ở bàn giao G7. Việc mở P3, fit Bridge và huấn luyện M1/M2 thuộc quyết định riêng. RCAM-LW vẫn ở mốc R1 theo [kế hoạch RCAM](rcam_lw_implementation_plan.md).
 
 ## 1. Bằng chứng hiện có và thay đổi so với đề xuất 1.0
@@ -28,7 +30,7 @@ Ngày dưới đây là **ngày làm việc tính từ khi chặng tương ứng
 | Chặng | Mục tiêu thời gian | Phụ trách | GPU đề xuất và điểm bàn giao |
 |---|---|---|---|
 | G0–G1 | D1–D2, khoảng 0,5–1,5 ngày công | ML triển khai, QA đối chiếu | Colab Free tối đa **60 phút được cấp GPU** cho đợt đầu. 0 ảnh mới, 0 re-encode. Bàn giao báo cáo tái chấm và lý do mở hoặc dừng G2. |
-| G2–G3 | D3–D4 nếu có GPU, khoảng 1–2 ngày công | ML chạy, Research duyệt kết luận | Đề xuất **tối đa 2 giờ GPU** cho trace và đối chứng theo thứ tự. Dừng sau trace nếu dự báo phần BitMark vượt trần. Bàn giao một giả thuyết ưu tiên hoặc trạng thái chưa kết luận. |
+| G2–G3 | D3–D4 nếu có GPU, khoảng 1–2 ngày công | A chạy F3, B chạy BitMark | Đề xuất **tối đa 2 giờ GPU cộng dồn** cho hai nhánh. Bàn giao một giả thuyết ưu tiên hoặc trạng thái chưa kết luận, ghi rõ nhánh còn thiếu nếu hết trần. |
 | G4–G5 | D5–D7 nếu có nhánh rõ, khoảng 1–3 ngày công | ML thử, QA khóa ứng viên | Xin duyệt theo nhánh dựa trên tốc độ đo G2. Cấp trước phần sàng lọc, phần sáu điều kiện chỉ mở khi có ứng viên. Bàn giao tối đa một config và một bộ dữ liệu xác nhận đã đăng ký. |
 | G6–G7 | Từ D8 nếu G5 đạt | QA giữ tập đánh giá, ML chạy, Research ký nhận | Ước khoảng **14 giờ worker** cho thiết kế cơ sở. Lịch hoàn thành phụ thuộc số phiên được cấp và chấm mù. Duyệt tổng trần và lịch chia phiên riêng trước khi mở tập. |
 
