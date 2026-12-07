@@ -14,6 +14,9 @@
 | Đọc feature comparison F1–F4 vừa nhập | [Báo cáo, số liệu và giới hạn provenance](../reports/feature_comparison_import_20261206.md), [CSV 52 dòng](../reports/metrics/feature_comparison_20261205.csv) |
 | Sanity nhúng/gradient trước khi cho phép train | [Protocol v1](embedding_sanity_protocol.md), [phân tích và execution report](../reports/embedding_sanity_20261206.md); tách khỏi R2 |
 | Nối lại Phase 2 trên Colab mới | [Bàn giao checkpoint và lệnh khôi phục](../colab/p2/README.md), [giao thức nghiệm thu P2](p2_evaluation_protocol.md) |
+| Đọc kết quả Phase 2 đã chạy đủ | [Báo cáo P2, 4 cấu hình và 6 điều kiện](../reports/p2_acceptance_20261207.md) |
+| Xem nguyên nhân khả dĩ và bước chẩn đoán sau P2 | [Đề xuất Word v1.1](../reports/Radio-VAR_De-xuat-chan-doan-sau-P2_v1.1.docx), chưa thực thi |
+| Lập lịch chẩn đoán, sửa và xác nhận sau P2 | [Kế hoạch phục hồi P2 v1.1](p2_recovery_implementation_plan.md), gồm các mốc G0–G7 và ngân sách đề xuất |
 | Thiết kế thí nghiệm, biết khi nào được kết luận | [Protocol](experimental_protocol.md), [limitations](limitations.md) |
 | Đối chiếu upstream | [Upstream audit](upstream_audit.md), [revisions](../manifests/upstream_revisions.json) |
 | Theo dõi thay đổi và nguồn đầu vào | [Changelog](documentation_changelog.md), [research inputs](../manifests/research_inputs.json) |

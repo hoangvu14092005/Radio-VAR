@@ -10,6 +10,11 @@
   "validation_report": "reports/rcam_r1_20261205.md",
   "documents": [
     {
+      "path": "docs/p2_recovery_implementation_plan.md",
+      "version": "1.1",
+      "status": "PROPOSED_NOT_EXECUTED"
+    },
+    {
       "path": "README.md",
       "version": "1.5.0",
       "status": "CURRENT_OVERVIEW"

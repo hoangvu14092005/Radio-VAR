@@ -52,7 +52,11 @@ Stage 2 probability sanity hiện có là kiểm tra toán học trên logits t�
 
 ### Bài sanity đã triển khai theo yêu cầu riêng
 
-Theo [protocol embedding GPU-v2](embedding_sanity_protocol.md), ưu tiên F1 scale 2 để chẩn đoán cơ chế trước, F2 scale 12 là challenger robustness kế tiếp. [Báo cáo](../reports/embedding_sanity_20261206.md) phân biệt toán tổng hợp local với model/Colab execution. Dùng logits gradient của chính feature mục tiêu, không dùng bias F0 làm bằng chứng F1/F2. Không gọi trainer hoặc optimizer; M1/M2 chỉ được xem xét sau xác nhận chính thức của người dùng. GPU-v2 hoàn tất 16 cặp; numerical PASS nhưng specificity/quality chưa đủ để duyệt cấu hình, chi tiết tại báo cáo. Các cấu hình ghép dưới đây vẫn là danh sách nghiên cứu, chưa chạy đồng loạt.
+Theo [protocol embedding GPU-v2](embedding_sanity_protocol.md), ưu tiên F1 scale 2 để chẩn đoán cơ chế trước, F2 scale 12 là challenger robustness kế tiếp. [Báo cáo](../reports/embedding_sanity_20261206.md) phân biệt toán tổng hợp local với model/Colab execution. Dùng logits gradient của chính feature mục tiêu. GPU-v2 hoàn tất 16 cặp và đạt kiểm tra số học. Specificity và chất lượng chưa đủ để duyệt cấu hình.
+
+P2 ngày 07/12/2026 đã chạy đủ 632 lượt cho bốn cấu hình dưới đây. Worker P2 chuẩn hóa từng thành phần rồi lấy trung bình về 32 chiều theo [giao thức nghiệm thu](p2_evaluation_protocol.md). Cả bốn cấu hình đều dưới ngưỡng, với F3 scale 2 và 12 dẫn đầu theo xếp hạng. P3 chờ cấu hình đạt. Huấn luyện M1/M2 cần xác nhận chính thức trước khi thực thi. [Báo cáo P2](../reports/p2_acceptance_20261207.md)
+
+[Kế hoạch phục hồi P2 v1.1](p2_recovery_implementation_plan.md) đề xuất tái chấm cache trước, rồi truy dấu và mở một nhánh sửa theo bằng chứng. Ngưỡng hiệu chuẩn và cổng xác nhận trong kế hoạch mới áp dụng cho lượt nghiên cứu mới. Điểm và quy tắc nghiệm thu lịch sử được giữ trong báo cáo P2.
 
 ### Cấu hình ứng viên
 

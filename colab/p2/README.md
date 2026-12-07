@@ -2,6 +2,10 @@
 
 **Bản 1.0 · 07/12/2026 · Đang dừng ở P2.** Chỉ bắt đầu lại khi có lệnh chạy tiếp. Dùng một notebook mới và một runtime Colab Free T4 mới, ngân sách 0 đồng. Phần tính toán chạy trên CUDA. Dừng sau hai bảng nghiệm thu P2, trước P3 và huấn luyện M1/M2.
 
+**Kết quả sau khi khôi phục.** P2 đã chạy đủ 632 lượt, xuất hai bảng và ghi quyết định `NO_WINNER`. Các mốc 417 và hướng dẫn bên dưới ghi lại trạng thái bàn giao trước lần chạy tiếp. [Báo cáo P2 đầy đủ](../../reports/p2_acceptance_20261207.md)
+
+[Kế hoạch phục hồi P2 v1.1](../../docs/p2_recovery_implementation_plan.md) mô tả chặng kiểm toán và chấm chéo từ cache hoàn chỉnh. Các lệnh bên dưới phục vụ lượt P2 lịch sử, dùng làm tham chiếu khi xác minh và lập phiên mới.
+
 ## Tiến độ đã xác minh
 
 | Phần | Đã lưu | Tổng dự kiến |
@@ -15,7 +19,7 @@ Mỗi nhóm đánh giá gồm một ảnh clean và bốn ảnh có nhúng. Mỗ
 
 ## Tệp khôi phục
 
-- Bản ZIP cục bộ nằm tại `C:\Users\Vu\.codex\private-artifacts\Radio-VAR-p2\P2-checkpoint-417.private.zip`, dung lượng **1.027.944 byte**.
+- Bản ZIP `P2-checkpoint-417.private.zip` nằm trong kho riêng ngoài repo, dung lượng **1.027.944 byte**.
 - SHA-256 `f4cf469d865ff7131470b170ce691e41533c894531f1499fbcd4cf900fb23149`. Đã kiểm tra CRC và đủ **421 mục** gồm 417 feature tensors, `identity.json`, `ledger.json`, `execution.json` và `keys.private.pt`.
 - Cùng thư mục có bản mã hóa `checkpoint-417.encrypted.txt` và công cụ `verify_snapshot.py`. Dùng bản ZIP để khôi phục. Bản mã hóa chỉ là dự phòng cục bộ, cần khóa giải mã cùng thư mục. Giữ ZIP, khóa và dữ liệu từng ảnh ngoài Git và notebook chia sẻ.
 - `RUNNING` trong `execution.json` là trạng thái lúc chụp checkpoint. Biên nhận lưu `Tesla T4`, `torch 2.11.0+cu130`, CUDA 13.0 và 0 bước optimizer. Các hash cấu hình, worker, profile, module và manifest trong `identity.json` đã đối chiếu khớp mã nguồn.
