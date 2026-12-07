@@ -1,9 +1,15 @@
 {
-  "document_version": "1.0.0",
-  "updated_on": "2026-12-05",
+  "document_version": "1.5.0",
+  "updated_on": "2026-12-06",
   "design_precedence": "V3 governs the implementation; V2 is provenance. RCAM is a Reader-only candidate documented by the repo specification, not an implemented replacement or permission to run experiments. The supplied proposal is archived source material.",
-  "V2": {"filename": "KMBC_LoRA_Proposal_V2_Revised.docx", "sha256": "007b6b43be2b8dfa9f53abf1df985c8bfa6eac7e3f6bcdb478419a94b15c306"},
-  "V3": {"filename": "Pasted text.txt", "sha256": "b67a7fdc6d3ba7bf93bc092c0fcac5753ff9da5aacc5ceb1839a4512f6ea3b8b"},
+  "V2": {
+    "filename": "KMBC_LoRA_Proposal_V2_Revised.docx",
+    "sha256": "007b6b43be2b8dfa9f53abf1df985c8bfa6eac7e3f6bcdb478419a94b15c306"
+  },
+  "V3": {
+    "filename": "Pasted text.txt",
+    "sha256": "b67a7fdc6d3ba7bf93bc092c0fcac5753ff9da5aacc5ceb1839a4512f6ea3b8b"
+  },
   "RCAM": {
     "filename": "RCAM_Covariance_VAR_Proposal.md",
     "received_on": "2026-12-05",
@@ -14,8 +20,44 @@
     "role": "supplied_design_proposal_not_execution_instruction",
     "repo_specification": "docs/rcam_lw_reader_v2.md",
     "implementation_plan": "docs/rcam_lw_implementation_plan.md",
-    "document_release": "1.0.0",
-    "implementation_status": "NOT_IMPLEMENTED",
-    "empirical_status": "NOT_EVALUATED"
+    "document_release": "1.3.0",
+    "implementation_status": "R1_PROJECTION_DIAGNOSTICS_PASS",
+    "empirical_status": "REAL_CLEAN_REENCODE_REPLAY_PASS_IN_SAMPLE_DIAGNOSTICS_ONLY_NO_EFFICACY",
+    "r1_report": "reports/rcam_r1_20261205.md",
+    "empirical_watermark_student_status": "NOT_EVALUATED"
+  },
+  "feature_comparison": {
+    "filename": "feature_comparison_20261205_085154.zip",
+    "received_on": "2026-12-06",
+    "sha256": "b906f540494aa331477e29aa6d4308822f3133b5607472bd341d826be884b944",
+    "role": "supplied_empirical_aggregate_artifact_not_execution_instruction",
+    "report": "reports/feature_comparison_import_20261206.md",
+    "public_aggregate": "reports/metrics/feature_comparison_20261205.json",
+    "status": "IMPORTED_AGGREGATES_INTERNAL_CONSISTENCY_PASS",
+    "n_reported": 32,
+    "raw_replay": "NOT_EXECUTED_INPUTS_NOT_INCLUDED",
+    "watermark_key_efficacy": "NOT_EVALUATED",
+    "producer_source_revision": "NOT_PROVIDED",
+    "same_cohort_as_stage_a": "NOT_INDEPENDENTLY_VERIFIED",
+    "document_release": "1.4.0"
+  },
+  "embedding_sanity": {
+    "protocol_id": "embedding-sanity-f1-s2-gpu-v2-20261206",
+    "document_release": "1.5.0",
+    "protocol": "docs/embedding_sanity_protocol.md",
+    "report": "reports/embedding_sanity_20261206.md",
+    "config": "configs/sanity_embedding_gpu_v2.json",
+    "M1_training_allowed": false,
+    "M2_training_allowed": false,
+    "R2_started": false,
+    "evidence_policy": "Use execution receipts; separate local synthetic probes, full-AR RGB intervention and shadow-head scope",
+    "compute_device": "cuda",
+    "numerical_cpu_fallback_allowed": false,
+    "prior_CPU_tests": "HISTORICAL_BEFORE_GPU_ONLY_REQUEST",
+    "execution_status": "COMPLETE",
+    "numerical_status": "PASS",
+    "configuration_approved": false,
+    "public_metrics": "reports/metrics/embedding_sanity_20261206.json",
+    "private_archive_local_retrieval": "VERIFIED_90_MEMBERS_ENCRYPTED_BACKUP"
   }
 }

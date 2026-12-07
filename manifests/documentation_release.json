@@ -1,32 +1,272 @@
 {
   "schema_version": 1,
-  "document_release": "1.0.0",
-  "date": "2026-12-05",
-  "base_source_revision": "4d718d0d3ce2d9f30692b2da37000146ca1de751",
-  "scope": "RCAM-LW Reader-only specification, implementation instructions, provenance and documentation consistency",
-  "implementation_status": "NOT_IMPLEMENTED",
-  "baseline_policy": "Retain the frozen V3 baseline; no promotion, no new training, no held-out evaluation in this documentation release",
+  "document_release": "1.5.1",
+  "date": "2026-12-06",
+  "base_source_revision": "59855fb50d1cced233b6a4f65ce7347804935b8d",
+  "scope": "Training-free embedding/gradient sanity implementation and Colab evidence; synchronize separate RCAM plan, no R2/M1/M2 training",
+  "implementation_status": "R1_PROJECTION_DIAGNOSTICS_PASS",
+  "baseline_policy": "Frozen V3 baseline unchanged; no RCAM estimator/new weights/whitening, no R2 or M1/M2 training. R0 full-data gate remains blocked.",
   "changelog": "docs/documentation_changelog.md",
-  "validation_report": "reports/rcam_documentation_validation_20261205.md",
+  "validation_report": "reports/rcam_r1_20261205.md",
   "documents": [
-    {"path": "README.md", "version": "1.0.0", "status": "CURRENT_OVERVIEW"},
-    {"path": "docs/README.md", "version": "1.0.0", "status": "CURRENT_INDEX"},
-    {"path": "docs/rcam_lw_reader_v2.md", "version": "1.0.0", "status": "DESIGN_READY"},
-    {"path": "docs/rcam_lw_implementation_plan.md", "version": "1.0.0", "status": "PLAN_ONLY"},
-    {"path": "docs/architecture.md", "version": "1.0.0", "status": "CURRENT"},
-    {"path": "docs/mathematics.md", "version": "1.0.0", "status": "CURRENT"},
-    {"path": "docs/research_decisions.md", "version": "1.0.0", "status": "CURRENT"},
-    {"path": "docs/experimental_protocol.md", "version": "1.0.0", "status": "CURRENT"},
-    {"path": "docs/limitations.md", "version": "1.0.0", "status": "CURRENT"},
-    {"path": "docs/upstream_audit.md", "version": "1.0.0", "status": "PINNED_SOURCE_AUDIT_WITH_STATUS_NOTE"},
-    {"path": "docs/documentation_changelog.md", "version": "1.0.0", "status": "CURRENT_CHANGELOG"},
-    {"path": "reports/reader_readiness_20261205.md", "version": "1.0.0", "status": "EVIDENCE_SNAPSHOT"},
-    {"path": "reports/rcam_documentation_validation_20261205.md", "version": "1.0.0", "status": "VALIDATION_REPORT"},
-    {"path": "reports/feasibility.md", "version": "1.0.0", "status": "HISTORICAL_2026_12_02_WITH_EDITORIAL_NOTE"},
-    {"path": "colab/p0/README.md", "version": "1.0.0", "status": "HISTORICAL_P0_GUIDE_WITH_STATUS_NOTE"},
-    {"path": "colab/p0/results/README.md", "version": "1.0.0", "status": "HISTORICAL_STAGE0_WITH_STATUS_NOTE"},
-    {"path": "manifests/research_inputs.json", "version": "1.0.0", "status": "CURRENT_PROVENANCE"},
-    {"path": "manifests/documentation_release.json", "version": "1.0.0", "status": "CURRENT_INVENTORY"},
-    {"path": "docs/proposals/RCAM_Covariance_VAR_Proposal.md", "version": "unversioned_as_received", "status": "ARCHIVED_SOURCE_NOT_EXECUTION_INSTRUCTION"}
-  ]
+    {
+      "path": "docs/p2_g0_g3_parallel_runbook.md",
+      "version": "1.0",
+      "status": "PROPOSED_NOT_EXECUTED"
+    },
+    {
+      "path": "docs/p2_recovery_implementation_plan.md",
+      "version": "1.2",
+      "status": "PROPOSED_NOT_EXECUTED"
+    },
+    {
+      "path": "README.md",
+      "version": "1.5.0",
+      "status": "CURRENT_OVERVIEW"
+    },
+    {
+      "path": "docs/README.md",
+      "version": "1.5.0",
+      "status": "CURRENT_INDEX"
+    },
+    {
+      "path": "docs/rcam_lw_reader_v2.md",
+      "version": "1.3.0",
+      "status": "DESIGN_READY_R1_PROJECTION_DIAGNOSTICS_PASS"
+    },
+    {
+      "path": "docs/rcam_lw_implementation_plan.md",
+      "version": "1.5.0",
+      "status": "R1_PASS_SANITY_SEPARATE_STOP_BEFORE_R2"
+    },
+    {
+      "path": "docs/architecture.md",
+      "version": "1.0.0",
+      "status": "CURRENT"
+    },
+    {
+      "path": "docs/mathematics.md",
+      "version": "1.0.0",
+      "status": "CURRENT"
+    },
+    {
+      "path": "docs/research_decisions.md",
+      "version": "1.0.0",
+      "status": "CURRENT"
+    },
+    {
+      "path": "docs/experimental_protocol.md",
+      "version": "1.5.0",
+      "status": "SANITY_GPU_V2_AND_SEPARATE_EXECUTION_EVIDENCE"
+    },
+    {
+      "path": "docs/limitations.md",
+      "version": "1.5.0",
+      "status": "CURRENT"
+    },
+    {
+      "path": "docs/upstream_audit.md",
+      "version": "1.0.0",
+      "status": "PINNED_SOURCE_AUDIT_WITH_STATUS_NOTE"
+    },
+    {
+      "path": "docs/documentation_changelog.md",
+      "version": "1.5.0",
+      "status": "CURRENT_CHANGELOG"
+    },
+    {
+      "path": "reports/reader_readiness_20261205.md",
+      "version": "1.0.0",
+      "status": "EVIDENCE_SNAPSHOT"
+    },
+    {
+      "path": "reports/rcam_documentation_validation_20261205.md",
+      "version": "1.0.0",
+      "status": "VALIDATION_REPORT"
+    },
+    {
+      "path": "reports/feasibility.md",
+      "version": "1.0.0",
+      "status": "HISTORICAL_2026_12_02_WITH_EDITORIAL_NOTE"
+    },
+    {
+      "path": "colab/p0/README.md",
+      "version": "1.0.0",
+      "status": "HISTORICAL_P0_GUIDE_WITH_STATUS_NOTE"
+    },
+    {
+      "path": "colab/p0/results/README.md",
+      "version": "1.0.0",
+      "status": "HISTORICAL_STAGE0_WITH_STATUS_NOTE"
+    },
+    {
+      "path": "manifests/research_inputs.json",
+      "version": "1.5.0",
+      "status": "CURRENT_PROVENANCE"
+    },
+    {
+      "path": "manifests/documentation_release.json",
+      "version": "1.5.0",
+      "status": "CURRENT_INVENTORY"
+    },
+    {
+      "path": "docs/proposals/RCAM_Covariance_VAR_Proposal.md",
+      "version": "unversioned_as_received",
+      "status": "ARCHIVED_SOURCE_NOT_EXECUTION_INSTRUCTION"
+    },
+    {
+      "path": "reports/rcam_r0_20261205.md",
+      "version": "1.1.0",
+      "status": "R0_RESULT_DATA_READINESS_BLOCKED"
+    },
+    {
+      "path": "reports/rcam_r0_recovery_20261205.md",
+      "version": "1.2.0",
+      "status": "RECOVERY_PASS_POST_RGB_FEATURES_PENDING_FULL_DATA_GATE_BLOCKED"
+    },
+    {
+      "path": "reports/rcam_r1_20261205.md",
+      "version": "1.3.0",
+      "status": "R1_PASS_IN_SAMPLE_DIAGNOSTICS"
+    },
+    {
+      "path": "reports/metrics/rcam_r1_20261205.json",
+      "version": "1.3.0",
+      "status": "PUBLIC_AGGREGATE_RECEIPT_NO_PRIVATE_ARRAYS"
+    },
+    {
+      "path": "reports/feature_comparison_import_20261206.md",
+      "version": "1.4.0",
+      "status": "IMPORTED_AGGREGATES_RAW_REPLAY_UNVERIFIED"
+    },
+    {
+      "path": "reports/metrics/feature_comparison_20261205.json",
+      "version": "1.4.0",
+      "status": "AGGREGATE_IMPORT_VALIDATION_RECEIPT"
+    },
+    {
+      "path": "reports/metrics/feature_comparison_20261205.csv",
+      "version": "as_received",
+      "status": "SOURCE_AGGREGATE_BYTES_PRESERVED"
+    },
+    {
+      "path": "docs/embedding_sanity_protocol.md",
+      "version": "1.5.0",
+      "status": "SANITY_GPU_V2_NO_CPU_FALLBACK_NO_TRAINING"
+    },
+    {
+      "path": "reports/embedding_sanity_20261206.md",
+      "version": "1.5.0",
+      "status": "SANITY_EVIDENCE_WITH_EXPLICIT_SCOPE"
+    },
+    {
+      "path": "reports/metrics/embedding_sanity_20261206.json",
+      "version": "1.5.0",
+      "status": "PUBLIC_COLAB_AGGREGATES_NUMERICAL_PASS_CONFIG_NOT_APPROVED"
+    },
+    {
+      "path": "reports/project_status_20261206.md",
+      "version": "1.5.1",
+      "status": "CURRENT_PROJECT_SYNTHESIS"
+    },
+    {
+      "path": "reports/figures/sanity_gpu_v2_groups.svg",
+      "version": "1.5.1",
+      "status": "PAIRED_GROUP_COMPARISON"
+    },
+    {
+      "path": "archives/sanity_gpu_v2_20261206/README.md",
+      "version": "1.5.1",
+      "status": "ENCRYPTED_ARCHIVE_RECOVERY"
+    }
+  ],
+  "implementation_artifacts": [
+    {
+      "path": "src/kmbc/evaluation/rcam_r0.py",
+      "stage": "R0",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "path": "configs/rcam_r0.json",
+      "stage": "R0",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "path": "tests/unit/test_rcam_r0.py",
+      "stage": "R0",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "path": "src/kmbc/evaluation/rcam_r1.py",
+      "stage": "R1",
+      "status": "IMPLEMENTED_AND_CHECKED"
+    },
+    {
+      "path": "scripts/check_rcam_r1.py",
+      "stage": "R1",
+      "status": "IMPLEMENTED_AND_CHECKED"
+    },
+    {
+      "path": "scripts/reencode_rcam_r1.py",
+      "stage": "R1",
+      "status": "IMPLEMENTED_AND_CHECKED"
+    },
+    {
+      "path": "tests/unit/test_rcam_r1.py",
+      "stage": "R1",
+      "status": "IMPLEMENTED_AND_CHECKED"
+    },
+    {
+      "path": "configs/sanity_embedding_v1.json",
+      "stage": "SANITY_SEPARATE_FROM_R2",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "path": "src/kmbc/evaluation/embedding_sanity.py",
+      "stage": "SANITY_SEPARATE_FROM_R2",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "path": "tests/unit/test_embedding_sanity.py",
+      "stage": "SANITY_SEPARATE_FROM_R2",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "path": "scripts/colab_sanity_bootstrap.py",
+      "stage": "SANITY_SEPARATE_FROM_R2",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "path": "scripts/run_embedding_sanity.py",
+      "stage": "SANITY_SEPARATE_FROM_R2",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "path": "configs/sanity_embedding_gpu_v2.json",
+      "stage": "SANITY_SEPARATE_FROM_R2",
+      "status": "GPU_V2_NO_CPU_FALLBACK"
+    },
+    {
+      "path": "scripts/gpu_sanity_preflight.py",
+      "stage": "SANITY_SEPARATE_FROM_R2",
+      "status": "GPU_V2_NO_CPU_FALLBACK"
+    },
+    {
+      "path": "scripts/check_embedding_sanity_cuda.py",
+      "stage": "SANITY_SEPARATE_FROM_R2",
+      "status": "GPU_V2_NO_CPU_FALLBACK"
+    },
+    {
+      "path": "tests/unit/test_sanity_worker_setup.py",
+      "stage": "SANITY_SEPARATE_FROM_R2",
+      "status": "HISTORICAL_V1_REGRESSION"
+    },
+    {
+      "path": "scripts/analyze_embedding_sanity_cuda.py",
+      "stage": "SANITY_SEPARATE_FROM_R2",
+      "status": "EXECUTED_CUDA_POST_RUN_DIAGNOSTICS"
+    }
+  ],
+  "latest_evidence_report": "reports/project_status_20261206.md",
+  "sanity_status": "CUDA_V2_COMPLETE_NUMERICAL_PASS_CONFIG_NOT_APPROVED"
 }

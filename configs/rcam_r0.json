@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "repo_root": "..",
+  "expected_bundle_sha256": "6f1c2cc10cba1d7cd06f8f73b75f8df51158d89d9449078579912123b5950da6",
+  "expected_fit_revision": "4d718d0d3ce2d9f30692b2da37000146ca1de751",
+  "expected_profile": "alt-t4-fp16",
+  "expected_codec": "infinity-2b-reg/d32reg/e7108923/1M/1.0/patchify=False/alt-t4-fp16",
+  "inputs": {
+    "bundle": "outputs/stage_b_012/staged_fit/stage3_result/private_stage3/reader/reader.private.json",
+    "key": "outputs/stage_b_012/staged_fit/stage3_result/private_stage3/key.bin",
+    "lock": "outputs/stage_b_012/staged_fit/locked_reader_fit.json",
+    "fit_plan": "outputs/stage_b_012/staged_fit/fit_plan.json",
+    "baseline_roles": "outputs/stage_b_012/pilot_roles.json",
+    "rcam_ledger": "outputs/rcam_r0/ledger.private.json",
+    "baseline_assets": "outputs/rcam_recovery/restored_registry.private.json",
+    "stage_a_manifest": "colab/p0/stage_a_t4_pilot_20261203_165658-2/generation/samples.jsonl"
+  }
+}
