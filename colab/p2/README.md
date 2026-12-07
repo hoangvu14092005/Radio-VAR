@@ -4,7 +4,7 @@
 
 **Kết quả sau khi khôi phục.** P2 đã chạy đủ 632 lượt, xuất hai bảng và ghi quyết định `NO_WINNER`. Các mốc 417 và hướng dẫn bên dưới ghi lại trạng thái bàn giao trước lần chạy tiếp. [Báo cáo P2 đầy đủ](../../reports/p2_acceptance_20261207.md)
 
-[Kế hoạch phục hồi P2 v1.1](../../docs/p2_recovery_implementation_plan.md) mô tả chặng kiểm toán và chấm chéo từ cache hoàn chỉnh. Các lệnh bên dưới phục vụ lượt P2 lịch sử, dùng làm tham chiếu khi xác minh và lập phiên mới.
+[Kế hoạch phục hồi P2 v1.2](../../docs/p2_recovery_implementation_plan.md) phân công một người kiểm cache và chạy F3, người còn lại chuẩn bị và chạy đối chứng BitMark. Các lệnh bên dưới phục vụ lượt P2 lịch sử, dùng làm tham chiếu khi xác minh và lập phiên mới.
 
 ## Tiến độ đã xác minh
 

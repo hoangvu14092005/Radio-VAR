@@ -56,7 +56,7 @@ Theo [protocol embedding GPU-v2](embedding_sanity_protocol.md), ưu tiên F1 sca
 
 P2 ngày 07/12/2026 đã chạy đủ 632 lượt cho bốn cấu hình dưới đây. Worker P2 chuẩn hóa từng thành phần rồi lấy trung bình về 32 chiều theo [giao thức nghiệm thu](p2_evaluation_protocol.md). Cả bốn cấu hình đều dưới ngưỡng, với F3 scale 2 và 12 dẫn đầu theo xếp hạng. P3 chờ cấu hình đạt. Huấn luyện M1/M2 cần xác nhận chính thức trước khi thực thi. [Báo cáo P2](../reports/p2_acceptance_20261207.md)
 
-[Kế hoạch phục hồi P2 v1.1](p2_recovery_implementation_plan.md) đề xuất tái chấm cache trước, rồi truy dấu và mở một nhánh sửa theo bằng chứng. Ngưỡng hiệu chuẩn và cổng xác nhận trong kế hoạch mới áp dụng cho lượt nghiên cứu mới. Điểm và quy tắc nghiệm thu lịch sử được giữ trong báo cáo P2.
+[Kế hoạch phục hồi P2 v1.2](p2_recovery_implementation_plan.md) phân công hai người chuẩn bị song song, sau đó chạy nhánh F3 và BitMark theo ledger chung. Nhánh sửa và xác nhận dùng các mốc bàn giao đã khóa. Ngưỡng hiệu chuẩn và cổng xác nhận mới áp dụng cho lượt nghiên cứu mới. Điểm và quy tắc nghiệm thu lịch sử được ghi trong báo cáo P2.
 
 ### Cấu hình ứng viên
 

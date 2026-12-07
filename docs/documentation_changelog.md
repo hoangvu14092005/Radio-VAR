@@ -2,6 +2,10 @@
 
 **Phiên bản tài liệu / documentation release 1.5.0 · 06/12/2026.** Release 1.0.0 là lần đầu có sổ phiên bản đồng bộ. Danh sách máy đọc được nằm trong [documentation_release.json](../manifests/documentation_release.json). Commit Git của release là định danh nội dung; không điền hash commit tự tham chiếu vào file.
 
+## Kế hoạch phục hồi P2 v1.2 — 07/12/2026
+
+Phân công [hai người chạy song song](p2_recovery_implementation_plan.md#phân-công-hai-người-làm-song-song). Một người giữ cache P2 và chạy trace F3, người còn lại chạy đối chứng BitMark và kiểm chất lượng. G6 chia ledger theo nhóm với hai checkpoint riêng và chấm tập trung sau khi ghép đủ dữ liệu. Kế hoạch ở trạng thái đề xuất.
+
 ## Kế hoạch phục hồi P2 v1.1 — 07/12/2026
 
 Tích hợp đề xuất người dùng cung cấp ở bản 1.0 thành [kế hoạch thực thi v1.1](p2_recovery_implementation_plan.md), ghi cả SHA-256 nguồn. Giữ G0–G7 và chia hai đợt tại G3. Ưu tiên phép thử từ cache để giảm chi phí GPU, chuyển smoke có tải model sang G2, tách sàng lọc khỏi xác nhận độc lập và ghi lại điểm dừng theo từng chặng. Hai bảng và cổng lịch sử tiếp tục tra ở báo cáo nghiệm thu P2. Các đề xuất ngưỡng, cỡ mẫu và ngân sách v1.1 cần duyệt trước thực thi. Đồng bộ liên kết trong mục lục, giao thức thực nghiệm và runbook Colab.

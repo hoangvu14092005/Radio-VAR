@@ -1,6 +1,6 @@
 # Kế hoạch triển khai phục hồi P2
 
-**Phiên bản 1.1 · 07/12/2026 · Kế hoạch đề xuất, chưa thực thi.**
+**Phiên bản 1.2 · 07/12/2026 · Kế hoạch cho hai người, chưa thực thi.**
 
 **Thứ tự ưu tiên:** kiểm toán và tái chấm dữ liệu P2 đã lưu → truy dấu tín hiệu trên pilot hai khóa → thử một nhánh sửa có căn cứ → xác nhận một ứng viên trên dữ liệu mới. Giữ F3 trọng số đều ở s2+s12 làm mốc với quyết định lịch sử `NO_WINNER`. Chiến dịch kết thúc ở bàn giao G7. Việc mở P3, fit Bridge và huấn luyện M1/M2 thuộc quyết định riêng. RCAM-LW vẫn ở mốc R1 theo [kế hoạch RCAM](rcam_lw_implementation_plan.md).
 
@@ -14,7 +14,7 @@
 |---|---|
 | G0 kiểm đầu vào và chạy smoke cho hai worker | Kiểm tệp và tái chấm từ cache trước, không load Infinity/VAE. Chuyển kiểm hook và hai môi trường GPU sang G2. |
 | G1 chấm 96 ô và 384 tổ hợp | Cache có đường dẫn để nạp đủ bốn block. Mã hiện tại dùng cùng `cfg` cho ảnh nhúng và đầu đọc, nên cần bổ sung tham số tách hai vai trò. Tái chấm 48 dòng gốc trước, làm factorial ngưỡng trên crop và ảnh gốc trước khi mở rộng. |
-| G2 pilot và BitMark song song | Pilot hai khóa khả thi theo nhóm nhỏ. Chạy F3 và BitMark tuần tự, mỗi lúc một runtime, trong môi trường đã ghim riêng. Tái dùng prompt/seed. BitMark bắt đầu với 2 cặp rồi mới mở rộng. |
+| G2 pilot và BitMark song song | Hai người chạy hai worker trong môi trường ghim riêng sau khi cùng khóa đầu vào. Tái dùng cùng prompt/seed cho hai phương pháp. BitMark bắt đầu với 2 cặp rồi mới mở rộng. |
 | G3 tự chọn nhánh sửa | Quy tắc tự động chỉ đề xuất nhánh và bằng chứng. Dùng chênh lệch ghép cặp với thang cố định. Tỷ số suy hao rất nhạy khi điểm ở mốc trước gần 0, nên chỉ báo mô tả khi mẫu số đủ ổn định. |
 | G4 tối đa hai vòng × 216 ảnh, sáu điều kiện ngay từ đầu | Sàng lọc tối đa hai ứng viên trên ảnh gốc/crop. Chỉ ứng viên dẫn đầu được kiểm lại trên nhóm development mới đủ sáu điều kiện. Nhánh chỉ sửa cách đọc ưu tiên tái dùng cùng ảnh. |
 | G5/G6 cổng chất lượng, cỡ mẫu và ngưỡng | Giữ cổng số P2 và tách quyết định có khoảng bất định. Chốt trước mô hình hiệu chuẩn theo khóa, tiêu chí chấm mù và cách xử lý khi chưa đủ bằng chứng. |
@@ -34,14 +34,20 @@ Ngày dưới đây là **ngày làm việc tính từ khi chặng tương ứng
 
 Mọi thí nghiệm, chuẩn hóa và tính metric chạy CUDA qua Colab Free, chi phí tiền **0 đồng**. CPU host phục vụ đọc tệp, hash, ledger, lập báo cáo và điều phối. Nếu thiếu GPU hoặc hết hạn phiên, ghi trạng thái và khôi phục từ checkpoint ở phiên hợp lệ tiếp theo. Google công bố tài nguyên và hạn mức Free có thể thay đổi. [Colab FAQ](https://research.google.com/colaboratory/faq.html)
 
-### Chia thành hai đợt chạy
+### Phân công hai người làm song song
 
-| Đợt | Phạm vi | Điểm dừng và bàn giao |
-|---|---|---|
-| 1 · Kiểm toán và chẩn đoán | G0–G3. G0–G1 chấm lại cache, 0 ảnh mới. Nếu tái chấm khớp, G2 chạy tối đa 124 lượt sinh và 240 re-encode theo thiết kế cơ sở, rồi G3 chọn hướng ưu tiên. | Dừng ở G3 và lưu receipt kiểm đầu vào, bảng chấm chéo, bảng trace theo khóa, kết quả BitMark nếu có, `route.json`, checkpoint và dự toán theo tốc độ đo được. Nếu chưa có hướng đủ căn cứ, báo `INCONCLUSIVE`. |
-| 2 · Sửa và xác nhận | G4–G7. Chạy một nhánh có bằng chứng từ G3. Chỉ mở G6 nếu G5 đã khóa một ứng viên và ngân sách đủ hoàn thành. | G7 ghi kết quả và lý do đạt, không đạt hoặc cần thêm bằng chứng. Kết thúc trước P3, Bridge và M1/M2. |
+| Mốc | Người A · Radio-VAR/F3 | Người B · BitMark và QA | Điểm ghép kết quả |
+|---|---|---|---|
+| G0–G1 · D1–D2 | Kiểm cache, tái chấm và bổ sung chấm chéo 4×4. **0 ảnh mới, 0 re-encode**. Trần đề xuất 60 phút GPU. | Chuẩn bị fork BitMark, kiểm tham số/codec/crop và schema biên nhận. Chuẩn bị ledger 24 prompt/seed chung với A. | G1 phải tái lập được số P2. Khóa ledger, quy ước ảnh và môi trường trước khi chạy pilot. |
+| G2–G3 · D3–D4 | Chạy smoke F3 và pilot hai khóa. **76 lượt sinh, 144 re-encode** gồm 4 lượt smoke. Xuất trace theo mốc và khóa. | Chạy BitMark chính chủ trên cùng 24 prompt/seed. **48 lượt sinh, 96 re-encode** nếu hai cặp smoke dùng được trong pilot. Xuất bảng điểm bật/tắt. | Đối chiếu manifest và nhóm theo ID, prompt/seed, biến đổi. G3 dùng hai báo cáo để chọn phép thử tiếp theo. |
+| G4–G5 · D5–D7 | Thực hiện một nhánh sửa được chọn ở G3. | Kiểm controls, chất lượng, quy tắc chấm và chuẩn bị tập xác nhận độc lập trong lúc A chạy development. | Khóa một ứng viên, ledger, tiêu chí và ngân sách trước G6. Hai người cùng xác nhận SHA-256 manifest. |
+| G6–G7 · Từ D8 | Chạy nửa A của ledger xác nhận. | Chạy nửa B và đối chiếu biên nhận chéo. | Ghép đầu ra rồi chuẩn hóa, hiệu chuẩn và chấm chung một lần. Chỉ công bố kết quả khi đủ hai nửa. |
 
-Hai đợt là hai mốc bàn giao công việc. Mỗi đợt có thể chia qua nhiều phiên T4 Free và tiếp tục theo nhóm hoàn chỉnh đã xác minh. Đợt 1 có hai trần GPU đề xuất riêng là 60 phút cho G0–G1 và 2 giờ cho G2–G3. Đợt 2 dự toán lại từ receipt của đợt 1. Riêng G6 khoảng 14 giờ worker theo tốc độ P2 cũ, nên cần dự trù nhiều phiên nếu được cấp.
+**Tài nguyên G2.** Hai người có thể chạy cùng lúc khi mỗi người có một phiên GPU Colab Free được cấp và đã qua kiểm tra môi trường. Trần đề xuất **2 giờ GPU cấp cộng dồn**, mặc định 60 phút mỗi người, gồm cả setup và I/O. Hai phiên 60 phút chồng nhau vẫn tính 120 phút GPU. Nếu chỉ có một GPU, ưu tiên F3 rồi dùng phiên hợp lệ tiếp theo cho BitMark. Ghi rõ nếu đối chứng còn thiếu khi bàn giao G3.
+
+**Chia G6 theo cả nhóm.** Mỗi người nhận **16 clean chuẩn hóa, 500 clean hiệu chuẩn, 200 nhóm cặp và 300 clean bổ sung**. Chia cân bằng theo cả bốn khóa và nguồn prompt. Mỗi người sinh **1.216 ảnh, mã hóa lại 7.296 lượt**, khoảng **7 giờ worker/người** nếu giữ tốc độ P2 lịch sử. Tổng vẫn là khoảng 14 giờ worker, thời gian thực phụ thuộc các phiên được cấp. Mỗi nhóm gồm đủ biến thể, cùng một người phụ trách và có `group_id` duy nhất. Trước khi chạy, kiểm một fixture ngoài ledger trên cả hai runtime và đối chiếu commit, dtype, checkpoint, preprocessing và parity; nếu khác profile, xử lý chênh lệch trước khi đưa dữ liệu vào cùng phép chấm.
+
+**Ghép kết quả.** Dùng cùng manifest bất biến và hai thư mục checkpoint riêng. Không có hai worker ghi cùng nhóm. Sau khi ghép, kiểm schema, hash, đủ nhóm, trùng lặp và phân vai. Fit chuẩn hóa từ toàn bộ 32 clean, lấy ngưỡng từ toàn bộ 1.000 clean theo quy tắc G6 và chạy scorer tập trung trên CUDA. Dựa vào kết quả chung để ra quyết định, tránh lấy trung bình hai AUROC hoặc hai ngưỡng. Chuyển file nhạy cảm qua kho riêng được duyệt theo vai trò. Người B dùng ledger chung và detector BitMark, giữ khóa F3 và cache P2 ở phía A trong G0–G3.
 
 ## 3. G0 · Xác nhận đầu vào và bảo toàn dữ liệu
 
@@ -95,7 +101,7 @@ I  = (DA + DB)/2
 
 ### G2b · Đối chứng dương BitMark
 
-Dùng [worker BitMark hiện có](../scripts/bitmark_worker.py) với fork đã ghim, cần bổ sung đường điều phối biến đổi và chấm chung giao thức. Thử 2 cặp bật/tắt trước trên prompt pilot. Nếu config giữ nguyên, tính hai cặp này trong **24 cặp, 48 ảnh và 96 re-encode** gốc/crop. Nếu phải thay đổi config, đưa lượt smoke cũ vào sổ chi phí riêng và dự báo lại. Chạy tuần tự với F3, ghim checkpoint/codec/precision và báo khác biệt giữa fork. Ở revision `dd21db3`, `watermark_scales=2` ánh xạ tất cả scale; biên nhận phải ghi lịch thực tế. δ=2 và cửa sổ ngữ cảnh 2 là tham số BitMark. [Mã ghim](https://github.com/sprintml/BitMark/blob/dd21db32dc86ac70526229e678a027cc06f5c296/helper.py#L230-L241)
+Dùng [worker BitMark hiện có](../scripts/bitmark_worker.py) với fork đã ghim, cần bổ sung đường điều phối biến đổi và chấm chung giao thức. Thử 2 cặp bật/tắt trước trên prompt pilot. Nếu config giữ nguyên, tính hai cặp này trong **24 cặp, 48 ảnh và 96 re-encode** gốc/crop. Nếu phải thay đổi config, đưa lượt smoke cũ vào sổ chi phí riêng và dự báo lại. Người B có thể chạy song song với F3 sau khi ledger chung đã khóa. Ghim checkpoint/codec/precision và báo khác biệt giữa fork. Ở revision `dd21db3`, `watermark_scales=2` ánh xạ tất cả scale; biên nhận phải ghi lịch thực tế. δ=2 và cửa sổ ngữ cảnh 2 là tham số BitMark. [Mã ghim](https://github.com/sprintml/BitMark/blob/dd21db32dc86ac70526229e678a027cc06f5c296/helper.py#L230-L241)
 
 Báo điểm z theo cặp bật/tắt, AUROC sạch và ảnh gốc/crop. Chỉ báo TPR/FPR khi có calibration sạch riêng phù hợp. Dùng kết quả mạnh ở ảnh gốc, chẳng hạn AUROC sạch ≥0,80 và cận dưới 95% của chênh lệch điểm ghép cặp dương, làm chỉ báo tích hợp cho pilot. Nếu BitMark cũng yếu, rà pipeline và khác biệt thiết lập. Số công bố trong bài dùng giao thức của tác giả, nên chỉ ghi trong cột tham chiếu. [BitMark, Bảng 2 và 11](https://arxiv.org/html/2506.21209v2)
 
