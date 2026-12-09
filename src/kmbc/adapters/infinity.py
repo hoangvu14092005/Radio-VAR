@@ -210,6 +210,12 @@ class InfinityRuntime:
 
     @torch.no_grad()
     def text(self, prompt):
+        cache = getattr(self, "_text_cache", None)
+        if cache is None:
+            cache = {}
+            self._text_cache = cache
+        if prompt in cache:
+            return cache[prompt]
         if self.cfg.experiment_tag == "alt-t4-fp16":
             tokens = self.text_tokenizer(
                 text=[prompt], max_length=512, padding="max_length", truncation=True,
@@ -228,8 +234,13 @@ class InfinityRuntime:
                 [feat[:length] for length, feat in zip(lens, text_features.unbind(0), strict=True)],
                 dim=0,
             ).to(self.device)
-            return compact, lens, cu_seqlens_k.to(self.device), max(lens)
-        return self.entry.encode_prompt(self.text_tokenizer, self.text_encoder, prompt, False)
+            result = (compact, lens, cu_seqlens_k.to(self.device), max(lens))
+        else:
+            result = self.entry.encode_prompt(self.text_tokenizer, self.text_encoder, prompt, False)
+        if len(cache) >= 64:
+            cache.clear()
+        cache[prompt] = result
+        return result
 
     @torch.no_grad()
     def pixels(self, image):

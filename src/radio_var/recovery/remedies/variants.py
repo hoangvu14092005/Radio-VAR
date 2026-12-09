@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +24,30 @@ from ..stats import (
     roc_auc_fast,
 )
 from ..trace import _load_infinity_runtime, f3_guidance_hook
+
+
+def resolve_scales(params: dict[str, Any], survival: dict[str, Any] | None) -> tuple[int, ...]:
+    """Resolve static scale lists or trace-driven selectors; never silently fall back."""
+    raw = params.get("scales", params.get("embed_scales", [2, 12]))
+    if isinstance(raw, str):
+        if not survival or survival.get("status") != "OK":
+            raise ValueError("MISSING_SCALE_SURVIVAL")
+        k = int(params.get("top_k", 2))
+        ranking = list(survival["ranking_all"])
+        if raw == "from_trace_mid_survival":
+            lo, hi = params.get("scale_range", survival.get("mid_range", [4, 9]))
+            picked = [s for s in ranking if lo <= s <= hi][:k]
+        elif raw == "from_trace_top_survival":
+            picked = ranking[:k]
+        else:
+            raise ValueError(f"Unknown scale selector: {raw}")
+        if not picked:
+            raise ValueError("EMPTY_SCALE_SELECTION")
+        return tuple(sorted(int(x) for x in picked))
+    scales = tuple(int(x) for x in raw)
+    if not scales:
+        raise ValueError("Empty scale list")
+    return scales
 
 
 def fit_ridge_covariance_detector(
@@ -144,7 +169,8 @@ def run_remediation_shard(
         seed_offset=300000 + round_idx * 50000,
     )
     my_groups = ctx.shard.filter_items(cohort)
-    configs_to_run = [{"id": "baseline_f3_s2_s12", "params": {"scales": [2, 12], "kappa": 0.25}}] + variants
+    extras = list(reg.get("always_include_variants", []))
+    configs_to_run = [{"id": "baseline_f3_s2_s12", "params": {"scales": [2, 12], "kappa": 0.25}}] + variants + extras
 
     if dry_run:
         imgs_per_group = 1 + n_keys * len(configs_to_run)
@@ -164,8 +190,24 @@ def run_remediation_shard(
     if not torch.cuda.is_available():
         return {"stage": "REMEDIATE", "round": round_idx, "status": "PAUSED_GPU", "reason_code": "G4_NO_CUDA"}
 
+    survival_path = ctx.metrics_dir / "trace_scale_survival.json"
+    survival = json.loads(survival_path.read_text(encoding="utf-8")) if survival_path.is_file() else None
+    resolved_scales: dict[str, tuple[int, ...]] = {}
+    try:
+        for c in configs_to_run:
+            resolved_scales[c["id"]] = resolve_scales(c.get("params", {}), survival)
+    except ValueError as exc:
+        return {"stage": "REMEDIATE", "round": round_idx, "status": "BLOCKED_DATA",
+                "reason_code": f"G4_SCALE_RESOLUTION_{exc}",
+                "message": "Run G2 merge (trace_scale_survival.json) before G4."}
+
+    print(f"[G4 R{round_idx}] branch={branch_name} | {len(configs_to_run)} configs: "
+          f"{[c['id'] for c in configs_to_run]} | groups this shard={len(my_groups)}", flush=True)
+    print(f"[G4 R{round_idx}] resolved scales: { {k: list(v) for k, v in resolved_scales.items()} }", flush=True)
+    print(f"[G4 R{round_idx}] Loading Infinity runtime (can take several minutes on T4)...", flush=True)
+    _t_load = time.perf_counter()
     runtime = _load_infinity_runtime(ctx, repo_root)
-    bank = FeatureBank(groups=("F3",), cyclic=True, centered=False)
+    print(f"[G4 R{round_idx}] Runtime loaded in {time.perf_counter() - _t_load:.0f}s", flush=True)
     dev_keys = [
         ctx.vault.ensure_key(
             f"dev_r{round_idx}_key_{k}",
@@ -177,13 +219,22 @@ def run_remediation_shard(
     # Fit shared clean reference on 16 dev norm prompts
     norm_cohort = build_prompt_cohort(f"DEV_NORM_R{round_idx}", 16, seed_offset=290000 + round_idx * 1000)
     norm_codes: list[list[torch.Tensor]] = [[] for _ in range(len(runtime.schedule))]
-    for nc in norm_cohort:
+    for _ni, nc in enumerate(norm_cohort, 1):
+        print(f"[G4 R{round_idx}] normalization image {_ni}/{len(norm_cohort)}", flush=True)
         im_n, _, _ = runtime.generate(nc["prompt"], nc["seed"], record=False)
         enc_n = runtime.encode(im_n)
         for s_i, bt in enumerate(enc_n):
             norm_codes[s_i].append(bt.cpu())
     stacked_norm = [torch.cat(lst, dim=0) for lst in norm_codes]
-    norm_feats = bank.extract(stacked_norm, soft=False)
+    banks: dict[tuple[str, ...], Any] = {}
+    norm_by_groups: dict[tuple[str, ...], Any] = {}
+
+    def get_bank(groups):
+        key = tuple(groups)
+        if key not in banks:
+            banks[key] = FeatureBank(groups=key, cyclic=True, centered=False)
+            norm_by_groups[key] = banks[key].extract(stacked_norm, soft=False)
+        return banks[key], norm_by_groups[key]
 
     completed_ids = ctx.load_completed_work_ids()
     total_gpu_sec = 0.0
@@ -196,36 +247,38 @@ def run_remediation_shard(
             done += 1
             continue
 
+        print(f"[G4 R{round_idx}] group {g['group_id']} start (clean image + {len(configs_to_run)} configs x {n_keys} keys)", flush=True)
         img_c, _, tm_c = runtime.generate(g["prompt"], g["seed"], record=False)
         gpu_s = float(tm_c["seconds"])
 
-        # Re-encode clean across all 6 transforms
-        clean_feats_by_tr: dict[str, list] = {}
+        clean_codes_by_tr: dict[str, list] = {}
         for tr in transforms:
             im_t = img_c if tr == "original" else transformed(img_c, tr, seed=g["seed"])
-            clean_feats_by_tr[tr] = bank.extract([c.cpu() for c in runtime.encode(im_t)], soft=False)
+            clean_codes_by_tr[tr] = [c.cpu() for c in runtime.encode(im_t)]
 
         variant_scores: dict[str, dict[str, Any]] = {}
         for cfg_item in configs_to_run:
             vid = cfg_item["id"]
             params = cfg_item.get("params", {})
-            scales = tuple(params.get("scales", params.get("embed_scales", [2, 12])))
-            if not isinstance(scales, tuple) or not all(isinstance(x, int) for x in scales):
-                scales = (2, 12)
+            scales = resolved_scales[vid]
             kappa = float(params.get("kappa", 0.25))
             grad_clip = params.get("grad_clip")
+            groups = tuple(params.get("feature_groups", ["F3"]))
+            bank_v, norm_v = get_bank(groups)
+            clean_feats_by_tr = {tr: bank_v.extract(codes, soft=False) for tr, codes in clean_codes_by_tr.items()}
 
             variant_scores[vid] = {tr: {"clean": [], "marked": [], "wrong": []} for tr in transforms}
-            readers = [fit_reader(norm_feats, k_raw, runtime.codec_id, indices=list(scales)) for k_raw, _ in dev_keys]
+            readers = [fit_reader(norm_v, k_raw, runtime.codec_id, indices=list(scales)) for k_raw, _ in dev_keys]
 
+            print(f"[G4 R{round_idx}]   config {vid} (scales={list(scales)}, groups={list(groups)}, kappa={kappa})", flush=True)
             for k_idx, (reader_k, (_, k_fp)) in enumerate(zip(readers, dev_keys)):
-                with f3_guidance_hook(runtime, reader_k, target_scales=scales, kappa=kappa, grad_clip=grad_clip):
+                with f3_guidance_hook(runtime, reader_k, target_scales=scales, kappa=kappa, grad_clip=grad_clip, groups=groups):
                     img_wm, _, tm_wm = runtime.generate(g["prompt"], g["seed"], record=False)
                 gpu_s += float(tm_wm["seconds"])
 
                 for tr in transforms:
                     im_t = img_wm if tr == "original" else transformed(img_wm, tr, seed=g["seed"])
-                    wm_fvs = bank.extract([c.cpu() for c in runtime.encode(im_t)], soft=False)
+                    wm_fvs = bank_v.extract([c.cpu() for c in runtime.encode(im_t)], soft=False)
                     variant_scores[vid][tr]["clean"].append(float(reader_k.score(clean_feats_by_tr[tr]).item()))
                     variant_scores[vid][tr]["marked"].append(float(reader_k.score(wm_fvs).item()))
                     other_idx = (k_idx + 1) % len(readers)
@@ -238,6 +291,7 @@ def run_remediation_shard(
             "group_id": g["group_id"],
             "seed": g["seed"],
             "variant_scores": variant_scores,
+            "resolved_scales": {k: list(v) for k, v in resolved_scales.items()},
             "gpu_seconds": gpu_s,
         }
         atomic_write_json(rec_file, rec)
@@ -251,6 +305,12 @@ def run_remediation_shard(
             "gpu_seconds": gpu_s,
         })
         done += 1
+        eta_s = (total_gpu_sec / done) * (len(my_groups) - done) if done > 0 else 0.0
+        print(
+            f"[G4 R{round_idx} {branch_name}] {done}/{len(my_groups)} ({100*done/max(1, len(my_groups)):.0f}%) | "
+            f"group={g['group_id']} | {gpu_s:.1f}s | ETA={eta_s/60:.1f}m",
+            flush=True,
+        )
         ctx.update_worker_status(
             stage="REMEDIATE",
             status="RUNNING",

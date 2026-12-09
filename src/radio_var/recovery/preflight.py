@@ -190,18 +190,20 @@ def run_preflight(
         "gpu_smoke": smoke_summary,
         "timestamp": utc_now(),
     }
-    atomic_write_json(ctx.shard_dir / "metrics" / "precheck_report.json", report)
-    md = [
-        f"# G0 Preflight Report ({ctx.shard.worker_name})",
-        f"- **Status:** `{status}` (`{reason_code or 'OK'}`)",
-        f"- **Repo Commit:** `{report['repo_commit']}`",
-        f"- **GPU:** `{gpu_info}`",
-        f"- **Disk Free:** `{report['environment']['disk_free_gb']} GiB`",
-        f"- **Unit Parity:** `{'PASS' if unit_res['passed'] else 'FAIL'}`",
-        f"- **P2 Archive:** `{archive_res['status']}`",
-        f"- **GPU Smoke:** `{smoke_summary}`",
-    ]
-    atomic_write_text(ctx.reports_dir / f"preflight_{ctx.shard.worker_name}.md", "\n".join(md) + "\n")
+    out_name = "precheck_dry_run.json" if dry_run else "precheck_report.json"
+    atomic_write_json(ctx.shard_dir / "metrics" / out_name, report)
+    if not dry_run:
+        md = [
+            f"# G0 Preflight Report ({ctx.shard.worker_name})",
+            f"- **Status:** `{status}` (`{reason_code or 'OK'}`)",
+            f"- **Repo Commit:** `{report['repo_commit']}`",
+            f"- **GPU:** `{gpu_info}`",
+            f"- **Disk Free:** `{report['environment']['disk_free_gb']} GiB`",
+            f"- **Unit Parity:** `{'PASS' if unit_res['passed'] else 'FAIL'}`",
+            f"- **P2 Archive:** `{archive_res['status']}`",
+            f"- **GPU Smoke:** `{smoke_summary}`",
+        ]
+        atomic_write_text(ctx.reports_dir / f"preflight_{ctx.shard.worker_name}.md", "\n".join(md) + "\n")
     return report
 
 

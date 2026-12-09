@@ -3,6 +3,20 @@ schema_version: 1
 max_dev_rounds: 2
 max_variants_per_round: 3
 
+# Extra variants appended to EVERY G4 round (on top of the <=3 branch variants + F3 baseline).
+# They are registered here, before G3 decides, so the route cannot cherry-pick controls.
+always_include_variants:
+  # Round 2 safe F1 (Intra) multi-scale & moderate-kappa variants targeting crop TPR >= 80%
+  - id: f1_s2_s6_s8_s12_k050
+    description: "F1 across 4 scales [2,6,8,12] at safe kappa 0.50."
+    params: {scales: [2, 6, 8, 12], kappa: 0.50, feature_groups: [F1], kl_match_tol: 0.10}
+  - id: f1_s2_s6_s8_s12_k065
+    description: "F1 across 4 scales [2,6,8,12] at moderate kappa 0.65."
+    params: {scales: [2, 6, 8, 12], kappa: 0.65, feature_groups: [F1], kl_match_tol: 0.10}
+  - id: f1_s2_s12_k065
+    description: "F1 on [2,12] at moderate kappa 0.65."
+    params: {scales: [2, 12], kappa: 0.65, feature_groups: [F1], kl_match_tol: 0.10}
+
 branches:
   INTEGRATION_FIX:
     priority: 1
@@ -32,12 +46,10 @@ branches:
     priority: 4
     description: "Address soft->hard signal loss across sampling filters (top-k/top-p/temperature) and guidance dose."
     variants:
-      - id: sampler_pre_filter_kappa_035
-        params: {scales: [2, 12], kappa: 0.35, guidance_point: pre_filter, kl_match_tol: 0.10}
-      - id: sampler_pre_filter_kappa_050
-        params: {scales: [2, 12], kappa: 0.50, guidance_point: pre_filter, kl_match_tol: 0.10}
-      - id: sampler_adaptive_clip_kappa_040
-        params: {scales: [2, 12], kappa: 0.40, guidance_point: pre_filter, grad_clip: 2.0, kl_match_tol: 0.10}
+      - id: sampler_f1_s2_s12_k070
+        params: {scales: [2, 12], kappa: 0.70, feature_groups: [F1], kl_match_tol: 0.10}
+      - id: sampler_f1_s6_s8_k065
+        params: {scales: [6, 8], kappa: 0.65, feature_groups: [F1], kl_match_tol: 0.10}
 
   SCALE_DOSE:
     priority: 5
@@ -59,7 +71,7 @@ branches:
       - id: codec_reliability_guidance
         params: {embed_scales: [2, 12], guidance_weighting: reliability_dev, kappa: 0.30}
       - id: codec_trace_selected_scales
-        params: {embed_scales: "from_trace_top_survival", kappa: 0.25, kl_match_tol: 0.10}
+        params: {embed_scales: from_trace_top_survival, top_k: 2, kappa: 0.25, kl_match_tol: 0.10}
 
   CROP_GEOMETRY:
     priority: 7

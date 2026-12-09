@@ -181,6 +181,13 @@ def run_validation_shard(
             "gpu_seconds": gpu_s,
         })
         done += 1
+        eta_s = (total_gpu_sec / done) * (len(my_work) - done) if done > 0 else 0.0
+        if done == 1 or done % 10 == 0 or done == len(my_work):
+            print(
+                f"[G6 Validate] {done}/{len(my_work)} ({100*done/max(1, len(my_work)):.0f}%) | "
+                f"group={gid} ({role}) | {gpu_s:.1f}s | ETA={eta_s/60:.1f}m",
+                flush=True,
+            )
         # Only log progress count / health — NEVER leak final scores during execution
         ctx.update_worker_status(
             stage="VALIDATE",
