@@ -28,10 +28,13 @@ def test_batch_independence_and_centered_statistic():
         assert torch.equal(bank.extract([bits[i:i + 1]])[0].values, result.values[i:i + 1])
 
 
-def test_raw_feature_provenance_records_grid_mapping_and_signed_input():
+@pytest.mark.parametrize(("cyclic", "pair_count"), [(False, 31), (True, 32)])
+def test_raw_feature_provenance_records_grid_mapping_and_signed_input(cyclic, pair_count):
     bits = torch.zeros((2, 2, 3, 32), dtype=torch.uint8)
     bits[..., ::2] = 1
-    report = raw_feature_provenance([bits], source="synthetic test fixture", groups=("F3",))
+    report = raw_feature_provenance(
+        [bits], source="synthetic test fixture", groups=("F3",), cyclic=cyclic,
+    )
     scale = report["scales"][0]
     assert scale["binary_code"]["shape"] == [2, 2, 3, 32]
     assert scale["binary_code"]["dtype"] == "uint8"
@@ -39,7 +42,7 @@ def test_raw_feature_provenance_records_grid_mapping_and_signed_input():
     assert scale["feature_tensor"]["shape"] == [2, 2, 3, 32]
     assert scale["feature_tensor"]["dtype"] == "float32"
     assert scale["feature_tensor"]["used_by"] == ["Intra", "Spatial"]
-    assert scale["intra"]["pair_count"] == 31
+    assert scale["intra"]["pair_count"] == pair_count
     assert scale["spatial"]["horizontal_pairs_per_image"] == 4
     assert scale["spatial"]["vertical_pairs_per_image"] == 3
     assert scale["spatial"]["total_pairs_in_batch"] == 14

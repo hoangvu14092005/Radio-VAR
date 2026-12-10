@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "protocol_id": "p2-word-training-free-v1",
+  "seed": 2026120602,
+  "counts": {"norm": 32, "cal": 100, "eval": 100},
+  "strength": 0.25,
+  "wrong_keys": 5,
+  "fpr_target": 0.01,
+  "min_std": 0.000001,
+  "normalization": "per_transform_per_component_median_and_sample_std",
+  "configs": {
+    "F2_s12_norm": ["F2_s12"],
+    "F2_s2_s12_norm": ["F2_s2", "F2_s12"],
+    "HYBRID_F1s2_F2s12": ["F1_s2", "F2_s12"],
+    "F3_s2_s12_norm": ["F1_s2", "F2_s2", "F1_s12", "F2_s12"]
+  },
+  "transforms": ["clean", "jpeg", "resize", "crop", "blur", "noise"],
+  "transform_parameters": {
+    "jpeg": {"quality": 75, "codec": "torchvision_cuda_nvjpeg"},
+    "resize": {"fraction": 0.5, "interpolation": "bicubic_antialias"},
+    "crop": {"margin_fraction_each_side": 0.1, "interpolation": "bicubic_antialias"},
+    "blur": {"sigma": 1.0, "kernel": 9, "padding": "reflect"},
+    "noise": {"sigma_8bit": 5.0, "paired_across_variants": true}
+  },
+  "sampling": {"cfg": 3.0, "temperature": 1.0, "top_k": 900, "top_p": 0.97},
+  "training_allowed": false,
+  "compute_device": "cuda"
+}

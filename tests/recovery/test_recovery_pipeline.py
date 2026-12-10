@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -193,7 +194,7 @@ def test_cli_dry_run_worker_a_and_b(tmp_path: Path):
                 "--dry-run",
             ],
             cwd=REPO_ROOT,
-            env={"PYTHONPATH": str(REPO_ROOT / "src")},
+            env={**os.environ, "PYTHONPATH": str(REPO_ROOT / "src")},
             capture_output=True,
             text=True,
             check=True,

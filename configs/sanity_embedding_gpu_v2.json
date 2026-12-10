@@ -1,0 +1,74 @@
+{
+  "schema_version": 2,
+  "protocol_id": "embedding-sanity-f1-s2-gpu-v2-20261206",
+  "feature": "F1",
+  "scale": 2,
+  "cyclic": true,
+  "centered": false,
+  "normalization": "independent_clean_per_dimension_sample_zscore",
+  "minimum_std": 1e-06,
+  "strengths": [
+    0.25,
+    0.5
+  ],
+  "wrong_keys": 5,
+  "seed": 20261206,
+  "rank_probe": 4,
+  "cpu_threads": 2,
+  "worker_cutoff_seconds": 1200,
+  "job_cutoff_seconds": 1500,
+  "resource": {
+    "provider": "Colab free",
+    "max_gpu_count": 1,
+    "max_device_gpu_hours": 1,
+    "price_limit_vnd": 0
+  },
+  "training_allowed": false,
+  "R2_allowed": false,
+  "sampling": {
+    "cfg": 3.0,
+    "temperature": 1.0,
+    "top_k": 900,
+    "top_p": 0.97,
+    "batch": 1
+  },
+  "gates": {
+    "finite_difference_absolute_tolerance": 1e-08,
+    "finite_difference_relative_tolerance": 0.0001,
+    "monte_carlo_standard_errors": 6,
+    "zero_strength_bit_mismatches": 0,
+    "zero_strength_rgb_mismatches": 0,
+    "exploratory_positive_post_rgb_pairs": 6,
+    "pixel_mae_watch_threshold_8bit": 15,
+    "pixel_psnr_watch_threshold_db": 25,
+    "decision": "Diagnostics only; numerical PASS does not authorize M1/M2 training. Quality thresholds are exploratory watches, not semantic quality validation."
+  },
+  "calibration_prompts": [
+    "A studio photograph of a cobalt teapot beside two wooden spoons on linen.",
+    "A quiet railway footbridge above a canal on a misty morning.",
+    "Three yellow pears in a woven basket beside a window, still life photo.",
+    "A small observatory on a rocky hill beneath a clear afternoon sky.",
+    "An orange bicycle leaning against a pale blue garden gate.",
+    "A ceramic lighthouse model on a desk with a folded nautical map.",
+    "A red canoe on a calm alpine lake with distant pine trees.",
+    "A glass terrarium with ferns and smooth stones on a shelf."
+  ],
+  "evaluation_prompts": [
+    "A silver watering can beside purple flowers on a brick patio.",
+    "A mountain cabin with a green roof surrounded by autumn birches.",
+    "A bowl of noodles with mushrooms and herbs on a dark wooden table.",
+    "A white sailboat near a sandy island under soft evening light.",
+    "An antique brass camera and a stack of postcards on velvet.",
+    "A stone archway opening onto a sunny courtyard with a fountain.",
+    "A sleeping fox curled up on moss beneath a fallen tree.",
+    "A modern reading room with curved bookshelves and large windows."
+  ],
+  "compute_device": "cuda",
+  "numerical_cpu_fallback_allowed": false,
+  "host_only_operations": [
+    "tokenization",
+    "file_io",
+    "checkpoint_loading_and_storage_offload",
+    "orchestration"
+  ]
+}
