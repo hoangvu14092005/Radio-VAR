@@ -61,12 +61,34 @@ def run_bitmark_shard(
             "message": "Run scripts/bootstrap.py to fetch pinned third_party/BitMark.",
         }
 
-    # Write shard prompts JSONL for scripts/bitmark_worker.py
+    completed_ids = ctx.load_completed_work_ids()
+    pending_pairs = []
+    for row in my_pairs:
+        gid = row["group_id"]
+        wid = make_work_id(ctx.config.campaign, "TRACE_CONTROL", f"bitmark_{gid}", ctx.config.config_hash, "bitmark")
+        rec_file = ctx.shard_dir / "metrics" / f"trace_control_bitmark_{gid}.json"
+        if not (wid in completed_ids and rec_file.is_file()):
+            pending_pairs.append(row)
+
+    if not pending_pairs:
+        return {
+            "stage": "TRACE_CONTROL",
+            "substage": "G2b_BITMARK",
+            "status": "SHARD_DONE",
+            "worker": ctx.shard.worker_name,
+            "pairs_completed": len(my_pairs),
+            "skipped_already_completed": len(my_pairs),
+            "gpu_seconds": 0.0,
+        }
+
+    # Write only pending prompts JSONL in a unique batch dir so 0/2 -> 0/1 resume never collides
     bm_out = ctx.shard_dir / "cache" / "bitmark_worker_out"
-    bm_out.mkdir(parents=True, exist_ok=True)
-    prompts_jsonl = bm_out / "shard_prompts.jsonl"
+    batch_tag = f"batch_{len(my_pairs) - len(pending_pairs)}_{len(pending_pairs)}_{int(time.time())}"
+    batch_dir = bm_out / batch_tag
+    batch_dir.mkdir(parents=True, exist_ok=True)
+    prompts_jsonl = batch_dir / "shard_prompts.jsonl"
     with prompts_jsonl.open("w", encoding="utf-8") as fh:
-        for row in my_pairs:
+        for row in pending_pairs:
             fh.write(json.dumps({"id": row["group_id"], "group": row["group_id"], "prompt": row["prompt"], "seed": row["seed"]}) + "\n")
 
     from kmbc.adapters.infinity import arguments
@@ -79,7 +101,7 @@ def run_bitmark_shard(
     results_per_arm: dict[str, list[dict[str, Any]]] = {}
     t0 = time.perf_counter()
     for arm_name, delta_val in (("clean", 0.0), ("watermarked", float(bm_cfg["delta"]))):
-        arm_dir = bm_out / arm_name
+        arm_dir = batch_dir / arm_name
         summary_file = arm_dir / "summary.json"
         if not summary_file.is_file():
             arm_dir.mkdir(parents=True, exist_ok=True)
@@ -90,7 +112,7 @@ def run_bitmark_shard(
                 "--prompts", str(prompts_jsonl),
                 "--output", str(arm_dir),
                 "--upstream-commit", manifest["BitMark"]["commit"],
-                "--budget", str(len(my_pairs)),
+                "--budget", str(len(pending_pairs)),
                 "--set", "01,10",
                 "--architecture", "infinity",
                 "--watermark_delta", str(delta_val),
@@ -100,8 +122,18 @@ def run_bitmark_shard(
                 "--kmbc-top-p", str(kmbc_cfg.top_p),
                 *arguments(kmbc_cfg, repo_root),
             ]
+            print(f"[G2b BitMark] Starting arm={arm_name} (delta={delta_val}, n={len(pending_pairs)})...", flush=True)
             with (arm_dir / "bitmark.log").open("wb") as log_fh:
-                proc = subprocess.run(cmd, stdout=log_fh, stderr=subprocess.STDOUT, cwd=bitmark_checkout)
+                proc = subprocess.Popen(
+                    cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=bitmark_checkout, text=True, bufsize=1,
+                )
+                assert proc.stdout is not None
+                for line in proc.stdout:
+                    log_fh.write(line.encode("utf-8", errors="replace"))
+                    log_fh.flush()
+                    if line.startswith("[BitMark"):
+                        print(line, end="", flush=True)
+                proc.wait()
             if proc.returncode != 0 or not summary_file.is_file():
                 return {
                     "stage": "TRACE_CONTROL",
@@ -116,9 +148,8 @@ def run_bitmark_shard(
     # Score original & record per-pair shard metrics
     clean_by_id = {r["id"]: r for r in results_per_arm["clean"]}
     wm_by_id = {r["id"]: r for r in results_per_arm["watermarked"]}
-    completed_ids = ctx.load_completed_work_ids()
 
-    for row in my_pairs:
+    for row in pending_pairs:
         gid = row["group_id"]
         wid = make_work_id(ctx.config.campaign, "TRACE_CONTROL", f"bitmark_{gid}", ctx.config.config_hash, "bitmark")
         rec_file = ctx.shard_dir / "metrics" / f"trace_control_bitmark_{gid}.json"
@@ -147,7 +178,7 @@ def run_bitmark_shard(
                 "substage": "G2b_BITMARK",
                 "group_id": gid,
                 "status": "COMPLETED",
-                "gpu_seconds": elapsed / max(1, len(my_pairs)),
+                "gpu_seconds": elapsed / max(1, len(pending_pairs)),
             })
 
     return {
@@ -156,6 +187,7 @@ def run_bitmark_shard(
         "status": "SHARD_DONE",
         "worker": ctx.shard.worker_name,
         "pairs_completed": len(my_pairs),
+        "newly_computed_pairs": len(pending_pairs),
         "gpu_seconds": round(elapsed, 2),
     }
 

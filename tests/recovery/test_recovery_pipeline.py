@@ -203,3 +203,80 @@ def test_cli_dry_run_worker_a_and_b(tmp_path: Path):
         assert out["stages"]["G2a_F3_TRACE"]["shard_groups"] == 12
         assert out["stages"]["G2b_BITMARK"]["shard_pairs"] == 12
         assert out["stages"]["G4_REMEDIATE_R1_EXAMPLE"]["shard_groups"] == 12
+
+
+def test_solo_resume_from_half_shard_0_2_to_full_0_1(tmp_path: Path):
+    cfg = load_recovery_config(REPO_ROOT / "configs/recovery_full.yaml", overrides={"inputs.runs_root": str(tmp_path / "runs")})
+    items = [f"PILOT_{i:04d}" for i in range(24)]
+
+    # Phase 1: User ran worker_A with shard 0/2 (12 even groups)
+    ctx_half = resolve_run_context(cfg, ShardSpec.parse("0/2", "worker_A"), run_id="p2_recovery_20261208", runs_root=tmp_path / "runs")
+    for gid in ctx_half.shard.filter_items(items):
+        wid = make_work_id(cfg.campaign, "TRACE_CONTROL", gid, cfg.config_hash, "fp")
+        ctx_half.append_ledger({"work_id": wid, "stage": "TRACE_CONTROL", "group_id": gid, "status": "COMPLETED", "gpu_seconds": 3.0})
+    assert len(ctx_half.load_completed_work_ids()) == 12
+
+    # Phase 2: User switches to solo full (shard 0/1, keeping worker_A)
+    ctx_full = resolve_run_context(cfg, ShardSpec.parse("0/1", "worker_A"), run_id="p2_recovery_20261208", runs_root=tmp_path / "runs")
+    completed = ctx_full.load_completed_work_ids()
+    newly_run = []
+    for gid in ctx_full.shard.filter_items(items):
+        wid = make_work_id(cfg.campaign, "TRACE_CONTROL", gid, cfg.config_hash, "fp")
+        if wid in completed:
+            continue
+        newly_run.append(gid)
+        ctx_full.append_ledger({"work_id": wid, "stage": "TRACE_CONTROL", "group_id": gid, "status": "COMPLETED", "gpu_seconds": 3.0})
+
+    # Only the 12 remaining odd groups were executed; merge with expected_shards=1 yields all 24!
+    assert len(newly_run) == 12
+    merged = merge_stage_shards(ctx_full, "TRACE_CONTROL", expected_shards=1)
+    assert merged["total_completed_records"] == 24
+    assert merged["observed_workers"] == ["worker_A"]
+
+
+
+def test_scale_survival_aggregation_ranks_mid_scales():
+    from radio_var.recovery.trace import aggregate_scale_survival
+
+    rng = np.random.default_rng(3)
+    records = []
+    for _ in range(10):
+        scales = []
+        for s in range(13):
+            base = rng.normal(0, 1, 8)
+            keep = 0.9 if s in (5, 7) else 0.1  # scales 5 and 7 survive the codec/crop
+            scales.append({
+                "scale": s, "bit_m1_m2": 0.9, "bit_m1_m3": 0.6, "shift_m1": base.tolist(),
+                "shift_m2": (keep * base + (1 - keep) * rng.normal(0, 1, 8)).tolist(),
+                "shift_m3": (keep * base + (1 - keep) * rng.normal(0, 1, 8)).tolist(),
+            })
+        records.append({"survival_13": {"scales": scales}})
+    res = aggregate_scale_survival(records)
+    assert res["status"] == "OK" and len(res["per_scale"]) == 13
+    assert res["best_mid_scales"] == [5, 7]
+    assert aggregate_scale_survival([{"x": 1}])["status"] == "MISSING"
+
+
+def test_g4_registry_extras_and_scale_resolution():
+    from radio_var.recovery.remedies.variants import resolve_scales
+
+    reg = load_yaml_file(REPO_ROOT / "configs/branches/registry.yaml")
+    extras = {v["id"]: v for v in reg["always_include_variants"]}
+    assert set(extras) == {"f1_s2_s6_s8_s12_k050", "f1_s2_s6_s8_s12_k065", "f1_s2_s12_k065"}
+    assert all(extras[k]["params"]["feature_groups"] == ["F1"] for k in extras)
+    sampler_ids = [v["id"] for v in reg["branches"]["SAMPLER"]["variants"]]
+    assert sampler_ids == ["sampler_f1_s2_s12_k070", "sampler_f1_s6_s8_k065"]
+    assert 1 + len(sampler_ids) + len(extras) == 6
+
+    surv = {"status": "OK", "ranking_all": [11, 7, 5, 2, 9, 12], "mid_range": [4, 9]}
+    assert resolve_scales({"scales": "from_trace_mid_survival"}, surv) == (5, 7)
+    assert resolve_scales({"scales": "from_trace_top_survival", "top_k": 2}, surv) == (7, 11)
+    assert resolve_scales({"scales": [2, 12]}, None) == (2, 12)
+    with pytest.raises(ValueError):
+        resolve_scales({"scales": "from_trace_mid_survival"}, None)  # no silent (2,12) fallback
+
+
+def test_config_hash_unchanged_by_registry_extras():
+    # Registry is not part of the scientific config hash, so an in-progress run keeps resuming.
+    cfg = load_recovery_config(REPO_ROOT / "configs/recovery_full.yaml")
+    assert "always_include_variants" not in cfg.raw

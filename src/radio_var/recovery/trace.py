@@ -54,6 +54,87 @@ def center_mask_feature_extract(
     return out
 
 
+def _pearson(x: np.ndarray, y: np.ndarray) -> float | None:
+    x = np.asarray(x, dtype=np.float64).ravel()
+    y = np.asarray(y, dtype=np.float64).ravel()
+    if len(x) < 2 or x.std() < 1e-12 or y.std() < 1e-12:
+        return None
+    return float(np.corrcoef(x, y)[0, 1])
+
+
+def scale_survival_record(bank, m1_c, m1_a, m2_c, m2_a, m3_c, m3_a) -> dict[str, Any]:
+    """Per-scale (all schedule scales) bit survival and F3 shift vectors (marked - clean) for M1/M2/M3.
+
+    Bit survival is the fraction of identical bits after the codec cycle (M1->M2) and after
+    crop+resize+re-encode (M1->M3). M1->M3 is not spatially aligned, so it is a lower bound.
+    """
+    def feats(codes):
+        return bank.extract([c.detach().cpu() for c in codes], soft=False)
+
+    f = {k: feats(v) for k, v in (("m1_c", m1_c), ("m1_a", m1_a), ("m2_c", m2_c), ("m2_a", m2_a), ("m3_c", m3_c), ("m3_a", m3_a))}
+    out = []
+    for s in range(len(m1_a)):
+        a1, a2, a3 = (x[s].detach().cpu() for x in (m1_a, m2_a, m3_a))
+        out.append({
+            "scale": s,
+            "bit_m1_m2": float((a1 == a2).float().mean()),
+            "bit_m1_m3": float((a1 == a3).float().mean()),
+            "shift_m1": (f["m1_a"][s].values - f["m1_c"][s].values).double().flatten().tolist(),
+            "shift_m2": (f["m2_a"][s].values - f["m2_c"][s].values).double().flatten().tolist(),
+            "shift_m3": (f["m3_a"][s].values - f["m3_c"][s].values).double().flatten().tolist(),
+        })
+    return {"scales": out}
+
+
+def aggregate_scale_survival(records: list[dict[str, Any]], mid_range: tuple[int, int] = (4, 9), top_k: int = 2) -> dict[str, Any]:
+    """Aggregate 13-scale survival over groups; rank scales and nominate the best intermediate group."""
+    recs = [r for r in records if "survival_13" in r]
+    if not recs:
+        return {"status": "MISSING", "coverage_groups": 0, "total_groups": len(records)}
+    n_scales = len(recs[0]["survival_13"]["scales"])
+    rows = []
+    for s in range(n_scales):
+        per = [r["survival_13"]["scales"][s] for r in recs]
+        x1, x2, x3 = (np.array([p[k] for p in per], dtype=np.float64) for k in ("shift_m1", "shift_m2", "shift_m3"))
+        c12, c13 = _pearson(x1, x2), _pearson(x1, x3)
+        d = float((x1 * x1).sum())
+        rows.append({
+            "scale": s,
+            "bit_survival_m1_m2": float(np.mean([p["bit_m1_m2"] for p in per])),
+            "bit_survival_m1_m3_lower_bound": float(np.mean([p["bit_m1_m3"] for p in per])),
+            "feature_corr_m1_m2": c12,
+            "feature_corr_m1_m3": c13,
+            "signal_retention_m2": float((x1 * x2).sum() / d) if d > 1e-12 else None,
+            "signal_retention_m3": float((x1 * x3).sum() / d) if d > 1e-12 else None,
+            "survival_score": 0.5 * ((c12 or 0.0) + (c13 or 0.0)),
+        })
+    ranking = [r["scale"] for r in sorted(rows, key=lambda r: (-r["survival_score"], r["scale"]))]
+    lo, hi = mid_range
+    mid = [s for s in ranking if lo <= s <= hi][:top_k]
+    return {
+        "status": "OK",
+        "coverage_groups": len(recs),
+        "total_groups": len(records),
+        "score_definition": "0.5*(corr(M1,M2)+corr(M1,M3)) of pooled F3 shift vectors (marked-clean)",
+        "per_scale": rows,
+        "ranking_all": ranking,
+        "mid_range": [lo, hi],
+        "best_mid_scales": sorted(mid),
+        "best_overall_scales": sorted(ranking[:top_k]),
+    }
+
+
+def _png_roundtrip_codes(runtime, im, seed: int):
+    """M2 (8-bit PNG -> VAE re-encode) and M3 (crop -> re-encode) codes without touching disk."""
+    from io import BytesIO
+    buf = BytesIO()
+    im.save(buf, format="PNG")
+    buf.seek(0)
+    with Image.open(buf) as reloaded:
+        rgb = reloaded.convert("RGB")
+        return runtime.encode(rgb), runtime.encode(transformed(rgb, "crop", seed=seed))
+
+
 def _kl_bernoulli(p_after: torch.Tensor, p_before: torch.Tensor, eps: float = 1e-6) -> torch.Tensor:
     pa = p_after.clamp(eps, 1.0 - eps)
     pb = p_before.clamp(eps, 1.0 - eps)
@@ -68,12 +149,13 @@ def f3_guidance_hook(
     target_scales: tuple[int, ...] = (2, 12),
     kappa: float = 0.25,
     grad_clip: float | None = None,
+    groups: tuple[str, ...] = ("F3",),
 ):
     """Apply zero-weight-update logit guidance at target scales and capture M0 statistics."""
     sampler_mod = runtime.sampler
     fn_name = "sample_with_top_k_top_p_also_inplace_modifying_logits_"
     orig_sample = getattr(sampler_mod, fn_name)
-    bank = FeatureBank(groups=("F3",), cyclic=True, centered=False)
+    bank = FeatureBank(groups=tuple(groups), cyclic=True, centered=False)
     scale_map = {sc.index: sc for sc in reader.scales}
     state = {"step": 0, "m0_records": []}
 
@@ -92,9 +174,13 @@ def f3_guidance_hook(
                 v = (x[:, sc.mask.to(x.device)] - sc.mean.to(x)) / sc.std.to(x)
                 obj = (sc.weight * (v @ sc.effective.to(x))).sum()
                 grad = torch.autograd.grad(obj, logits_fp32)[0]
+                # Normalize gradient by its RMS so kappa sets the per-bit logit step size
+                # consistently across scales regardless of spatial token count H*W.
+                grad_rms = grad.pow(2).mean().sqrt().clamp_min(1e-12)
+                grad_unit = grad / grad_rms
                 if grad_clip is not None:
-                    grad = grad.clamp(-grad_clip, grad_clip)
-                delta = (kappa * grad).to(logits.dtype)
+                    grad_unit = grad_unit.clamp(-grad_clip, grad_clip)
+                delta = (kappa * grad_unit).to(logits.dtype)
             logits_after = logits + delta
             p_before = bit_probability(logits.detach().float())
             p_after = bit_probability(logits_after.detach().float())
@@ -198,7 +284,29 @@ def run_trace_shard(
         wid = make_work_id(ctx.config.campaign, "TRACE_CONTROL", f"f3_{g['group_id']}", ctx.config.config_hash, f"{fp_a}_{fp_b}")
         rec_file = ctx.shard_dir / "metrics" / f"trace_control_f3_{g['group_id']}.json"
         if wid in completed_ids and rec_file.is_file():
-            records.append(json.loads(rec_file.read_text(encoding="utf-8")))
+            old_rec = json.loads(rec_file.read_text(encoding="utf-8"))
+            if "survival_13" not in old_rec:
+                # Backfill 13-scale survival for groups finished before this logging existed (C and A only).
+                img_c, tr_c, tm_c = runtime.generate(g["prompt"], g["seed"], record=True)
+                with f3_guidance_hook(runtime, reader_a, target_scales=target_scales, kappa=0.25):
+                    img_a, tr_a, tm_a = runtime.generate(g["prompt"], g["seed"], record=True)
+                m2c, m3c = _png_roundtrip_codes(runtime, img_c, g["seed"])
+                m2a, m3a = _png_roundtrip_codes(runtime, img_a, g["seed"])
+                old_rec["survival_13"] = scale_survival_record(
+                    bank,
+                    [as_codec_bits(x) for x in tr_c.codec_bits], [as_codec_bits(x) for x in tr_a.codec_bits],
+                    m2c, m2a, m3c, m3a,
+                )
+                old_rec["survival_backfilled"] = True
+                atomic_write_json(rec_file, old_rec)
+                bf_s = float(tm_c["seconds"] + tm_a["seconds"])
+                total_gpu_sec += bf_s
+                ctx.append_ledger({
+                    "work_id": make_work_id(ctx.config.campaign, "TRACE_CONTROL", f"f3_survival_{g['group_id']}", ctx.config.config_hash, f"{fp_a}_{fp_b}"),
+                    "stage": "TRACE_CONTROL", "substage": "G2a_SURVIVAL_BACKFILL", "group_id": g["group_id"],
+                    "status": "COMPLETED", "gpu_seconds": bf_s,
+                })
+            records.append(old_rec)
             done += 1
             continue
 
@@ -237,6 +345,10 @@ def run_trace_shard(
                 m2_codes[tag] = runtime.encode(rgb)
                 cropped = transformed(rgb, "crop", seed=g["seed"])
                 m3_codes[tag] = runtime.encode(cropped)
+
+        survival_13 = scale_survival_record(
+            bank, m1_c, m1_a, m2_codes["C"], m2_codes["A"], m3_codes["C"], m3_codes["A"],
+        )
 
         # Bit agreement M1 vs M2 for A
         agree_a = bit_agreement([m1_a[s].cpu() for s in target_scales], [m2_codes["A"][s].cpu() for s in target_scales])
@@ -287,6 +399,7 @@ def run_trace_shard(
             "M3": {"CA": s_m3_ca, "CB": s_m3_cb, "AA": s_m3_aa, "AB": s_m3_ab, "BA": s_m3_ba, "BB": s_m3_bb},
             "M3_center_mask": {"CA": s_cm_ca, "CB": s_cm_cb, "AA": s_cm_aa, "AB": s_cm_ab, "BA": s_cm_ba, "BB": s_cm_bb},
             "M1_M2_bit_agreement": agree_a,
+            "survival_13": survival_13,
             "gpu_seconds": gpu_s,
         }
         atomic_write_json(rec_file, group_rec)
@@ -301,6 +414,12 @@ def run_trace_shard(
         })
         records.append(group_rec)
         done += 1
+        eta_s = (total_gpu_sec / done) * (len(my_groups) - done) if done > 0 else 0.0
+        print(
+            f"[G2a F3] {done}/{len(my_groups)} ({100*done/max(1, len(my_groups)):.0f}%) | "
+            f"group={g['group_id']} | {gpu_s:.1f}s | ETA={eta_s/60:.1f}m",
+            flush=True,
+        )
         ctx.update_worker_status(
             stage="TRACE_CONTROL",
             status="RUNNING",
@@ -360,6 +479,9 @@ def aggregate_trace_shards(ctx: RunContext) -> dict[str, Any]:
     ci_d12 = [float(np.quantile(d12[picks].mean(1), 0.025)), float(np.quantile(d12[picks].mean(1), 0.975))] if picks is not None else [float(d12.mean()), float(d12.mean())]
     ci_d23 = [float(np.quantile(d23[picks].mean(1), 0.025)), float(np.quantile(d23[picks].mean(1), 0.975))] if picks is not None else [float(d23.mean()), float(d23.mean())]
 
+    survival = aggregate_scale_survival(records)
+    atomic_write_json(ctx.metrics_dir / "trace_scale_survival.json", survival)
+
     m0_kl = [entry["kl_mean"] for r in records for entry in r.get("M0_A", [])]
     summary = {
         "stage": "TRACE_CONTROL",
@@ -374,6 +496,7 @@ def aggregate_trace_shards(ctx: RunContext) -> dict[str, Any]:
         "M2_rgb_reencode": m2,
         "M3_crop_reencode": m3,
         "M3_center_mask": m3_cm,
+        "scale_survival": {k: survival.get(k) for k in ("status", "coverage_groups", "ranking_all", "best_mid_scales", "best_overall_scales", "mid_range")},
         "drops": {
             "M1_to_M2_mean": float(d12.mean()),
             "M1_to_M2_ci95": ci_d12,
@@ -392,6 +515,15 @@ def aggregate_trace_shards(ctx: RunContext) -> dict[str, Any]:
         f"- **M2 RGB->VAE Interaction I:** {m2['interaction_I']['mean']:.4f} (CI95: {m2['interaction_I']['ci95']})",
         f"- **M3 Crop Interaction I:** {m3['interaction_I']['mean']:.4f} (CI95: {m3['interaction_I']['ci95']})",
         f"- **M3 Center-Mask Interaction I:** {m3_cm['interaction_I']['mean']:.4f} (CI95: {m3_cm['interaction_I']['ci95']})",
+        "",
+        "## 13-scale survival (M1 -> M2 -> M3)",
+        f"- Coverage: {survival.get('coverage_groups')}/{survival.get('total_groups')} groups; best mid (s4..s9): `{survival.get('best_mid_scales')}`; best overall: `{survival.get('best_overall_scales')}`",
+        "",
+        "| Scale | Bit M1→M2 | Bit M1→M3 (LB) | Corr M1→M2 | Corr M1→M3 | Score |",
+        "|---:|---:|---:|---:|---:|---:|",
     ]
+    for row in survival.get("per_scale", []):
+        fmt = lambda v: "n/a" if v is None else f"{v:.3f}"
+        md.append(f"| {row['scale']} | {row['bit_survival_m1_m2']:.4f} | {row['bit_survival_m1_m3_lower_bound']:.4f} | {fmt(row['feature_corr_m1_m2'])} | {fmt(row['feature_corr_m1_m3'])} | {row['survival_score']:.3f} |")
     atomic_write_text(ctx.reports_dir / "signal_trace.md", "\n".join(md) + "\n")
     return summary

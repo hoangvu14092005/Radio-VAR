@@ -175,6 +175,9 @@ def run_diagnose(ctx: RunContext, repo_root: Path) -> dict[str, Any]:
         drop_triage_ratio=float(ctx.config.execution.get("diagnose_drop_triage_ratio", 0.30)),
         remaining_gpu_hours=max(0.0, cap_h - used_h),
     )
+    route["scale_survival_hint"] = {
+        k: (trace.get("scale_survival") or {}).get(k) for k in ("best_mid_scales", "best_overall_scales", "coverage_groups")
+    }
     atomic_write_json(ctx.metrics_dir / "route.json", route)
     md = [
         "# G3 — Root Cause Diagnosis (`route.json`)",
