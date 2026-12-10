@@ -1,6 +1,6 @@
 # Tài liệu Radio-VAR / KMBC-LoRA V3
 
-**Phiên bản tài liệu 1.0.0 · 05/12/2026.** Đây là chỉ mục tài liệu đang áp dụng tại root repo. [Manifest phiên bản](../manifests/documentation_release.json) · [Changelog](documentation_changelog.md).
+**Phiên bản tài liệu 1.2.0 · 05/12/2026.** Đây là chỉ mục tài liệu đang áp dụng tại root repo. [Manifest phiên bản](../manifests/documentation_release.json) · [Changelog](documentation_changelog.md).
 
 ## Đọc theo vai trò
 
@@ -9,6 +9,7 @@
 | Hiểu mục tiêu và tình trạng hiện tại | [README](../README.md), [Reader readiness](../reports/reader_readiness_20261205.md) |
 | Hiểu kiến trúc, key/Reader/loss baseline | [Architecture](architecture.md), [Mathematics](mathematics.md), [quyết định V3](research_decisions.md) |
 | Hiện thực RCAM-LW | [Đặc tả Reader v2](rcam_lw_reader_v2.md), [hướng dẫn R0–R5](rcam_lw_implementation_plan.md) |
+| Kiểm tra đầu vào R0 và điểm còn thiếu | [R0 ban đầu](../reports/rcam_r0_20261205.md), [recovery + R0 rerun hiện hành](../reports/rcam_r0_recovery_20261205.md) |
 | Thiết kế thí nghiệm, biết khi nào được kết luận | [Protocol](experimental_protocol.md), [limitations](limitations.md) |
 | Đối chiếu upstream | [Upstream audit](upstream_audit.md), [revisions](../manifests/upstream_revisions.json) |
 | Theo dõi thay đổi và nguồn đầu vào | [Changelog](documentation_changelog.md), [research inputs](../manifests/research_inputs.json) |
@@ -18,4 +19,4 @@
 
 V3 chi phối implementation toàn hệ thống; V2 là nguồn gốc thiết kế. Proposal RCAM mới là tài liệu đầu vào. [Bản gốc lưu trữ](proposals/RCAM_Covariance_VAR_Proposal.md) giữ nguyên bytes để truy xuất nguồn; các câu yêu cầu chạy/triển khai và claim test trong đó không phải lệnh thực thi hoặc kết quả repo. Đặc tả và runbook đã đối chiếu code là hướng dẫn áp dụng RCAM cho repo.
 
-Reader v2 là tên **ứng viên thiết kế**. Phiên bản tài liệu 1.0.0 không đổi package version 0.1.0, baseline serialization version 1 hoặc trạng thái implementation. Baseline vẫn mặc định; RCAM chưa được cài đặt, train hoặc đánh giá trên Student thật. Không mở heldout hoặc tiêu thêm GPU chỉ để đồng bộ tài liệu.
+Reader v2 là tên **ứng viên thiết kế**. Phiên bản tài liệu không đổi package version 0.1.0 hoặc baseline serialization version 1. Đã hiện thực preflight R0; thuật toán score/fit RCAM ở R1–R5 vẫn chưa triển khai/chạy. Baseline tiếp tục mặc định, không có bằng chứng cải thiện Student thật. PR tài liệu #1 đã merge; R0 dừng để người dùng rà trước bước tiếp theo.

@@ -1,8 +1,12 @@
 # RCAM-LW — đặc tả Reader v2
 
-**Phiên bản tài liệu 1.0.0 · 05/12/2026 · DESIGN_READY, IMPLEMENTATION_NOT_STARTED.**
+**Phiên bản tài liệu 1.2.0 · 05/12/2026 · DESIGN_READY, R0_PREFLIGHT_IMPLEMENTED_ONLY.**
 
 Tài liệu này chuyển đề xuất được cung cấp thành contract triển khai cho repo KMBC-LoRA V3. Nó quy định cách xây dựng một Reader ứng viên; không xác nhận RCAM đã được cài đặt hoặc hiệu quả hơn baseline. Xem [kế hoạch từng bước](rcam_lw_implementation_plan.md), [bằng chứng hiện có](../reports/reader_readiness_20261205.md) và [lịch sử thay đổi](documentation_changelog.md).
+
+[R0 đã được thực hiện](../reports/rcam_r0_20261205.md) bằng công cụ preflight riêng; đây không phải implementation của score/estimator RCAM. Baseline đạt kiểm tra nhưng dữ liệu RCAM chưa sẵn sàng, chưa chuyển R1.
+
+[Lần khôi phục R0](../reports/rcam_r0_recovery_20261205.md) bổ sung registry local có hash và ledger prospective. Path overlay không đổi baseline; planned metadata không phải generated samples hoặc Student runs. Raw asset readiness khác numerical Hard Reader replay: trace AR là pre-decode, cần codec re-encode hoặc cache post-RGB để làm R1 đúng baseline. Không nới gate thống kê.
 
 ## 1. Ý tưởng và phạm vi
 
@@ -179,7 +183,7 @@ Mã mới dự kiến đặt tại `src/kmbc/reader/rcam_lw.py`, `src/kmbc/evalu
 | `score / pvalue / detect` | Không mutate state; thiếu calibration thì pvalue/detect trả BLOCKED |
 | `save / load` | Atomic write, hash kiểm tra, reload tái tạo score và p-value |
 
-State v2 ứng viên có `method=rcam_lw`, `state_schema_version=1`, `reader_candidate_version`, `document_release=1.0.0` và implementation git revision. Đây là schema mới **dự kiến**, khác version tài liệu và baseline serializer version 1.
+State v2 ứng viên có `method=rcam_lw`, `state_schema_version=1`, `reader_candidate_version`, `document_release` ghi phiên bản hướng dẫn được áp dụng và implementation git revision. Đây là schema mới **dự kiến**, khác version tài liệu và baseline serializer version 1.
 
 Manifest/state phải ghi codec/profile/branch, scale order, feature names/schema, key identifier, baseline bundle hash, mask/normalization/carrier fingerprints, split hashes và group ledger, signal_source, per-run pilot provenance, m0, Cr, lambda, tau, epsilon, delta, w, std_model, guardrails, solver settings/residuals, seeds/dependency versions, alpha/ties policy, calibration domain/count/hash và evaluation-unit `image` hoặc `student_run`.
 
