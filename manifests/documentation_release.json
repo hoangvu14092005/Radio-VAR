@@ -11,8 +11,8 @@
   "documents": [
     {
       "path": "docs/plan_20261210.md",
-      "version": "1.0",
-      "status": "CURRENT_PLAN_NOT_EXECUTED"
+      "version": "1.1",
+      "status": "DEVELOPMENT_CLI_GPU_VERIFICATION_PENDING"
     },
     {
       "path": "reports/p2_recovery_20261210.md",

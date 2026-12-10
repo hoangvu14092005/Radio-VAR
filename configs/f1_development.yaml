@@ -1,0 +1,9 @@
+extends: alt_t4_fp16.yaml
+groups: [F1]
+scales: [2, 6, 8, 12]
+cyclic: true
+centered: false
+keyed_pairs: false
+projected: 0
+output: outputs/f1_development
+prefix: sampled-prefix

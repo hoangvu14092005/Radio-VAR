@@ -1,0 +1,10 @@
+extends: f1_development.yaml
+training_mode: no-cycle
+rank: 4
+lora_modules: '^head$'
+steps: 20
+accumulate: 1
+max_images: 32
+log_gradient_norms: true
+eval_every: 20
+output: outputs/f1_p4_smoke

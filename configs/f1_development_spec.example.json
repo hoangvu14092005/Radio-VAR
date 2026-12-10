@@ -1,0 +1,13 @@
+{
+  "config": "configs/f1_development.yaml",
+  "reader": "outputs/private/key_A/reader.private.json",
+  "wrong_reader": "outputs/private/key_B/reader.private.json",
+  "fit_reader": "outputs/private/manifests/fit_reader.jsonl",
+  "cal_clean": "outputs/private/manifests/cal_clean.jsonl",
+  "eval_dev": "outputs/private/manifests/eval_dev.jsonl",
+  "eval_clip": "outputs/private/manifests/eval_clip.jsonl",
+  "parity": "outputs/private/manifests/parity.jsonl",
+  "bridge_dev": "outputs/private/manifests/bridge_dev.jsonl",
+  "heldout_metadata": "outputs/private/manifests/heldout_metadata.jsonl",
+  "smoke_train": "outputs/private/manifests/smoke_train.jsonl"
+}
