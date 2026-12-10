@@ -2,10 +2,12 @@
 
 import argparse
 from dataclasses import asdict
+import gc
 import hashlib
 import json
 from pathlib import Path
 import subprocess
+import time
 
 import numpy as np
 import torch
@@ -360,7 +362,22 @@ def main():
     write_json(out / "identity.json", identity, private=True)
     if args.stage in ("cal_clean", "eval_dev") and not (out / "weights.json").exists():
         raise ValueError("Freeze fit weights before calibration and evaluation")
-    for index, row in enumerate(splits[args.stage]):
+    stage_rows = splits[args.stage]
+    total_rows = len(stage_rows)
+    already_cached = sum(
+        1
+        for idx, r in enumerate(stage_rows)
+        if (out / args.stage / (r.sample_id + ".json")).exists()
+        and not (args.stage == "eval_clip" and idx < 4 and not (out / "clip_previews" / f"{idx}.png").exists())
+    )
+    remaining_rows = total_rows - already_cached
+    print(
+        f"[f1_dev:{args.stage}] total={total_rows} | cached={already_cached} | remaining={remaining_rows}",
+        flush=True,
+    )
+    t_stage_start = time.perf_counter()
+    newly_done = 0
+    for index, row in enumerate(stage_rows):
         dest = out / args.stage / (row.sample_id + ".json")
         preview = (
             out / "clip_previews" / f"{index}.png"
@@ -368,6 +385,7 @@ def main():
             else None
         )
         if not dest.exists() or (preview is not None and not preview.exists()):
+            t_item = time.perf_counter()
             value = collect(
                 runtime, bank, hard, soft, other, row, args.stage, clip_score, preview
             )
@@ -383,6 +401,20 @@ def main():
                 },
                 private=True,
             )
+            newly_done += 1
+            item_s = time.perf_counter() - t_item
+            elapsed_s = time.perf_counter() - t_stage_start
+            done_total = already_cached + newly_done
+            eta_s = (elapsed_s / newly_done) * max(0, remaining_rows - newly_done)
+            print(
+                f"[f1_dev:{args.stage}] {done_total}/{total_rows} ({100 * done_total / max(1, total_rows):.0f}%) "
+                f"| id={row.sample_id} | {item_s:.1f}s | ETA={eta_s / 60:.1f}m",
+                flush=True,
+            )
+            if newly_done % 10 == 0:
+                gc.collect()
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
     if args.stage == "parity" and not all(r["passed"] for r in records("parity")):
         raise ValueError("Parity or gradient failed; inspect group receipts")
     if args.stage == "bridge_dev":
