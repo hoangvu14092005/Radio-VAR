@@ -1,11 +1,12 @@
 # Tài liệu Radio-VAR / KMBC-LoRA V3
 
-**Phiên bản tài liệu 1.5.0 · 06/12/2026.** Đây là chỉ mục tài liệu đang áp dụng tại root repo. [Manifest phiên bản](../manifests/documentation_release.json) · [Changelog](documentation_changelog.md).
+**Phiên bản tài liệu 1.5.2 · 10/12/2026.** [Manifest phiên bản](../manifests/documentation_release.json) · [Changelog](documentation_changelog.md).
 
 ## Đọc theo vai trò
 
 | Nhu cầu | Tài liệu |
 |---|---|
+| Thực hiện kế hoạch Minh và Vũ ngày 10–12/12 | [Kế hoạch hai máy](plan_20261210.md), [bằng chứng P2 Recovery](../reports/p2_recovery_20261210.md) |
 | Hiểu mục tiêu và tình trạng hiện tại | [README](../README.md), [Reader readiness](../reports/reader_readiness_20261205.md) |
 | Hiểu kiến trúc, key/Reader/loss baseline | [Architecture](architecture.md), [Mathematics](mathematics.md), [quyết định V3](research_decisions.md) |
 | Hiện thực RCAM-LW | [Đặc tả Reader v2](rcam_lw_reader_v2.md), [hướng dẫn R0–R5](rcam_lw_implementation_plan.md) |

@@ -1,14 +1,24 @@
 {
   "schema_version": 1,
-  "document_release": "1.5.1",
-  "date": "2026-12-06",
-  "base_source_revision": "59855fb50d1cced233b6a4f65ce7347804935b8d",
-  "scope": "Training-free embedding/gradient sanity implementation and Colab evidence; synchronize separate RCAM plan, no R2/M1/M2 training",
-  "implementation_status": "R1_PROJECTION_DIAGNOSTICS_PASS",
+  "document_release": "1.5.2",
+  "date": "2026-12-10",
+  "base_source_revision": "1bd4c10daf65c90bd81bc0ce0313d087c330e7a7",
+  "scope": "P2 Recovery development evidence and two-machine plan for Reader, P3 and P4 feasibility smoke",
+  "implementation_status": "G4_FAIL_NO_WINNER_P3_P4_PLANNED",
   "baseline_policy": "Frozen V3 baseline unchanged; no RCAM estimator/new weights/whitening, no R2 or M1/M2 training. R0 full-data gate remains blocked.",
   "changelog": "docs/documentation_changelog.md",
-  "validation_report": "reports/rcam_r1_20261205.md",
+  "validation_report": "reports/p2_recovery_20261210.md",
   "documents": [
+    {
+      "path": "docs/plan_20261210.md",
+      "version": "1.0",
+      "status": "CURRENT_PLAN_NOT_EXECUTED"
+    },
+    {
+      "path": "reports/p2_recovery_20261210.md",
+      "version": "1.0",
+      "status": "DEVELOPMENT_AGGREGATES_RECALCULATED"
+    },
     {
       "path": "docs/p2_g0_g3_parallel_runbook.md",
       "version": "1.0",
@@ -17,16 +27,16 @@
     {
       "path": "docs/p2_recovery_implementation_plan.md",
       "version": "1.2",
-      "status": "PROPOSED_NOT_EXECUTED"
+      "status": "HISTORICAL_PLAN_SEE_RECOVERY_RECEIPTS"
     },
     {
       "path": "README.md",
-      "version": "1.5.0",
+      "version": "1.5.2",
       "status": "CURRENT_OVERVIEW"
     },
     {
       "path": "docs/README.md",
-      "version": "1.5.0",
+      "version": "1.5.2",
       "status": "CURRENT_INDEX"
     },
     {
@@ -177,7 +187,7 @@
     {
       "path": "archives/sanity_gpu_v2_20261206/README.md",
       "version": "1.5.1",
-      "status": "ENCRYPTED_ARCHIVE_RECOVERY"
+      "status": "PRIVATE_ARCHIVE_INVENTORY"
     }
   ],
   "implementation_artifacts": [

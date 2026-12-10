@@ -1,8 +1,8 @@
 # Kế hoạch triển khai phục hồi P2
 
-**Phiên bản 1.2 · 07/12/2026 · Kế hoạch cho hai người, chưa thực thi.**
+**Phiên bản 1.2 · 07/12/2026 · Kế hoạch tham chiếu G0–G7.** Đợt 08–10/12 đã có kết quả truy dấu, chẩn đoán và G4 development. Hai vòng G4 đều `FAIL_NO_WINNER`. [Trạng thái theo biên nhận](../reports/p2_recovery_20261210.md) · [Kế hoạch hiện hành 10–12/12](plan_20261210.md).
 
-**Đợt bàn giao hiện tại dừng ở G3.** Dùng [hướng dẫn chạy song song G0–G3](p2_g0_g3_parallel_runbook.md) để phân công, mở pilot sau khi tái chấm khớp và gộp kết quả. Các phần G4–G7 bên dưới là lộ trình tham chiếu cho một quyết định sau.
+**Phạm vi bàn giao ban đầu dừng ở G3.** [Hướng dẫn chạy song song G0–G3](p2_g0_g3_parallel_runbook.md) mô tả cách chia pilot và gộp kết quả của đợt đó.
 
 **Thứ tự ưu tiên:** kiểm toán và tái chấm dữ liệu P2 đã lưu → truy dấu tín hiệu trên pilot hai khóa → thử một nhánh sửa có căn cứ → xác nhận một ứng viên trên dữ liệu mới. Giữ F3 trọng số đều ở s2+s12 làm mốc với quyết định lịch sử `NO_WINNER`. Chiến dịch kết thúc ở bàn giao G7. Việc mở P3, fit Bridge và huấn luyện M1/M2 thuộc quyết định riêng. RCAM-LW vẫn ở mốc R1 theo [kế hoạch RCAM](rcam_lw_implementation_plan.md).
 

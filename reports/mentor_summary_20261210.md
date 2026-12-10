@@ -1,7 +1,7 @@
 # BÁO CÁO TỔNG HỢP TIẾN ĐỘ NGHIÊN CỨU RADIO-VAR / KMBC-LoRA V3
 **Ngày lập báo cáo:** 10/12/2026 | **Mục tiêu cuộc họp:** Báo cáo kết quả từ P0 → P2 Recovery và xin chốt bước tiếp theo (Fit Reader mới / P3 Bridge / LoRA M1)
 
-> **Quy ước phạm vi & phân loại bằng chứng:** Mọi kết quả GPU dưới đây chạy trên **Infinity-2B** nhánh tương thích **`alt-t4-fp16`** (Tesla T4 15 GB, FP16 + PyTorch SDPA) với **không cập nhật trọng số mô hình** (`open_p3: false`, chưa huấn luyện LoRA watermark M1 chính thức và chưa chạy Student M2). Các kết quả đều tách bạch giữa kiểm tra tổng hợp (`SYNTHETIC`), fit Reader (`PASS_FIT`), development (`24 nhóm / 100 clean`) và các hạng mục chưa chạy (`NOT_EXECUTED`).
+> Các phép đo P2 và P2 Recovery dùng Infinity-2B qua profile `alt-t4-fp16` trên T4. Kết quả F1 mới dùng guidance lúc sinh ở mức development, với `open_p3: false`. P0 có smoke LoRA ổn định riêng. P4 huấn luyện M1 chính thức và Student M2 chưa có kết quả thực thi. [Số liệu đã đối chiếu với gói Colab](p2_recovery_20261210.md)
 
 ---
 
@@ -9,14 +9,11 @@
 
 Từ 02/12 đến 10/12/2026, nhóm đã hoàn tất kiểm định nền tảng (**P0–P1** + phase bổ sung **Probability Sanity & Soft Prefix Parity**), hoàn tất vòng nghiệm thu **P2**, và thực thi chiến dịch chẩn đoán–khắc phục **P2 Recovery (G0–G4)**:
 
-1. **Tìm ra nguyên nhân gốc khiến P2 thất bại (`Crop AUROC = 0.5100`, `TPR gốc = 18%`):**
-   - **Lỗi 1 (M0→M1):** Objective guidance lấy trung bình trên $H \times W$ token làm gradient ở scale `s12` ($64 \times 64 = 4.096$ token) bị chia nhỏ ~4.000 lần (`kl_mean = 3.89e-9`, `rms_d_log_odds = 1.84e-4`), khiến M1 vốn gần như không mang tín hiệu (`I = +0.0154`).
-   - **Lỗi 2 (Scale & Feature):** Scale `s12` giữ tốt qua codec (`Corr M1→M2 = 0.246`) nhưng chết sạch qua crop (`Corr M1→M3 = -0.009`), còn đặc trưng không gian **`F2` (Spatial)** bị làm mượt bicubic khi crop+resize phá hủy nặng.
-2. **Bước đột phá sau khắc phục (G4 Round 1–2 & Calibration Check):**
-   - Chuẩn hóa gradient theo RMS, **bỏ `F2` chỉ giữ `F1` (Intra-codeword)** và **gộp 4 scale `[2, 6, 8, 12]`** ở mức liều an toàn `kappa = 0.50` (`f1_s2_s6_s8_s12_k050`):
-     - **5/6 điều kiện** (`original`, `blur`, `jpeg`, `noise`, `resize`): **`TPR = 100%`, `AUROC = 1.0000`** (`FPR = 0%` trên `original` với 200 điểm hiệu chuẩn độc lập).
-     - **Crop 10%:** **AUROC tăng từ `0.5100` → `0.9171`** (đạt **`0.9567`** ở `k=0.65`), **`TPR@5%FPR = 62.50%`** (`70.83%` ở `k=0.65`) và `TPR@1%FPR = 43.75%`.
-     - **Chất lượng ảnh:** Ảnh trực quan sắc nét tương đương Clean; **`k=0.50` PASS cổng CLIP** ($\Delta = +0.0010$, cận dưới 95% $= -0.0032 \ge -0.01$).
+1. **Dấu hiệu suy giảm sau P2** (Crop AUROC 0,5100, TPR gốc 18%). G2a ghi tín hiệu theo key còn yếu tại bước hard M1 (`I = +0.0154`). Guidance lấy trung bình qua 4.096 token ở s12 là một giả thuyết cho gradient nhỏ. Tương quan của s12 là 0,246 sau codec và −0,009 sau crop. G4 đã thay đổi đồng thời gradient, feature và scale, nên chưa tách được tác động riêng của từng yếu tố.
+2. **Ứng viên development từ G4 Round 2.** F1 `[2, 6, 8, 12]`, gradient RMS, `kappa=0.50`.
+   - Năm điều kiện đạt TPR 100% và AUROC 1,0000 trong vòng development G4. Lượt hiệu chuẩn bổ sung chỉ chấm gốc và crop, dùng 100 ảnh clean tạo 200 điểm mỗi điều kiện.
+   - Crop 10% có AUROC 0,9171 ở `kappa=0.50` và 0,9567 ở `0.65`. Ở ngưỡng danh nghĩa 1%, cả hai đạt TPR 43,75% và FPR quan sát 4,17%. Ở ngưỡng 5%, TPR lần lượt là 62,50% và 70,83%.
+   - `kappa=0.50` đạt cổng CLIP trên 12 cặp với chênh lệch trung bình +0,0010 và cận dưới một phía 95% là −0,0032. Hai vòng G4 vẫn `FAIL_NO_WINNER`.
 
 ---
 
@@ -30,13 +27,13 @@ Từ 02/12 đến 10/12/2026, nhóm đã hoàn tất kiểm định nền tảng
 | **P1 — Staged Reader Fit (Stage 3)** | 05/12 | Baseline Reader A/F0, scale `[0,1,2]`, split 376 group (`32/32/100`) | `tau = 1.9319720268249512` (`alpha=0.01, N=100, order=100`); `heldout_validation_opened=false`. | **PASS_FIT** *(chỉ fit, chưa đo watermark)* |
 | **RCAM-LW Reader V2** | 05/12 | Tài liệu đặc tả nhánh hậu kiểm Ledoit–Wolf + QP trên `q` 3D | Khóa đặc tả toán & lộ trình `R0–R5`. | **DESIGN_READY / PLAN_ONLY** (`R3 BLOCKED_NO_STUDENT_PILOT`) |
 | **P2 — Nghiệm thu P2 lịch sử** | 07/12 | 632 ảnh sinh, 3.792 re-encode, 4 cấu hình × 6 điều kiện | Cả 4 cấu hình FAIL. Baseline `F3 s2+s12`: gốc `TPR 18%`, `AUROC 0.8444`; crop `TPR/FPR 7%/7%`, `AUROC 0.5100`, wrong `0.6461`. | **FAIL** *(không cập nhật trọng số)* |
-| **P2 Recovery — G0 Preflight** | 08/12 | CPU unit parity + T4 smoke (`p2_recovery_20261208`) | **7/7 unit checks PASS** (`bit_pack_unpack`, `conformal_rank_n1000_k991`, `strict_greater`, `transforms_deterministic`...). | **PASS** |
+| **P2 Recovery — G0 Preflight** | 08/12 | Worker A `dry_run` trên runtime có T4 | **7/7 unit checks PASS**. GPU smoke chưa thực thi theo receipt. | **Worker preflight PASS, campaign PRECHECK PENDING** |
 | **P2 Recovery — G1 Replay** | 08/12 | Yêu cầu `P2-results.private.zip` | Chưa có file archive `P2-results.private.zip` trong thư mục `inputs/`. | **NOT_RUN / PENDING** |
-| **P2 Recovery — G2a F3 Signal Trace** | 08/12 | 24 nhóm × 3 ảnh (`C, A, B`) = 72 ảnh, M0→M3 + 13-scale survival | Xác nhận `M1 I = +0.0154` (CI95 `[-0.075, +0.127]`) do `kl_mean = 3.89e-9` ở `s12`; bảng 13-scale chọn **`[6, 8]`** (`Score 0.162 / 0.156`) và chỉ ra `s12` crop corr `-0.009`. | **DONE (`24/24`, 12.34 phút T4)** |
+| **P2 Recovery — G2a F3 Signal Trace** | 08/12 | 24 nhóm × 3 ảnh (`C, A, B`) = 72 ảnh, M0→M3 + 13-scale survival | `M1 I = +0.0154` (CI95 `[-0.075, +0.127]`). Bảng 13-scale chọn **`[6, 8]`** (`Score 0.162 / 0.156`) và ghi `s12` crop corr `-0.009`. | **DONE (`24/24`, 12.34 phút T4)** |
 | **P2 Recovery — G2b BitMark Control** | 08/12 | 24 cặp bật/tắt `third_party/BitMark` | Đã sửa `flash_attn` → SDPA shim & `args.cfg` string; nhưng `BitMark` nạp BF16/FP32 Infinity + T5-XL trực tiếp lên CUDA (> 15 GB) nên OOM trên T4. | **BLOCKED_VRAM_T4** *(cần GPU $\ge 24$ GB L4/A100)* |
 | **P2 Recovery — G3 Diagnose** | 08/12 | Rule engine tự động (`route.json`) | Chọn nhánh **`SAMPLER`** + gợi ý `best_mid_scales = [6, 8]`. | **PASS** |
 | **P2 Recovery — G4 Round 1** | 09/12 | 24 nhóm × 6 biến thể × 6 điều kiện (RMS-normalized gradient) | 5/6 điều kiện đạt `TPR 100%, AUROC 1.000`. **`f1_only_control`** (`F1 [2,12], k=0.50`): Crop `AUROC 0.8442`, `TPR 58.33%`, `FPR 2.08%`. `f1_mid_survival` (`[6,8]`): Crop `AUROC 0.8459`. `F3 [2,12]` chỉ đạt `0.58–0.67`. | **FAIL_NO_WINNER** *(trượt `crop tpr_drop > 20pp`)* |
-| **P2 Recovery — G4 Round 2** | 09/12 | 24 nhóm mới × 6 biến thể `F1` (`[2,6,8,12]`, `[2,12]`, `[6,8]`) | 5/6 điều kiện đạt `TPR 100%, AUROC 1.000`. **`f1_s2_s6_s8_s12_k065`** đạt Crop `AUROC 0.9418` (pooled `0.9512`); **`k050`** đạt `0.9110` (`pooled 0.9226`). | **FAIL_NO_WINNER** *(do ngưỡng `n=48, alpha=0.05` bị outlier kéo lên)* |
+| **P2 Recovery — G4 Round 2** | 09/12 | 24 nhóm mới × 6 biến thể | 5/6 điều kiện đạt `TPR 100%, AUROC 1.000`. **`f1_s2_s6_s8_s12_k065`** đạt Crop `AUROC 0.9418` (pooled `0.9512`), **`k050`** đạt `0.9110` (pooled `0.9226`). | **FAIL_NO_WINNER** |
 | **Round 2 Candidate Check (Cal 100 + CLIP)** | 09–10/12 | `100` ảnh clean độc lập (`200` scores) + `12` cặp CLIP + lưới ảnh 4×3 | **`k=0.50`:** Original `AUC 1.000, TPR@1% 100%, FPR 0%`; Crop `AUC 0.9171, TPR@5% 62.50%, TPR@1% 43.75%`; **CLIP $\Delta = +0.0010$ (`lower95 = -0.0032`, PASS)**.<br>**`k=0.65`:** Crop `AUC 0.9567, TPR@5% 70.83%, TPR@1% 43.75%`; **CLIP $\Delta = -0.0055$ (`lower95 = -0.0110`)**. | **DONE** *(development check)* |
 
 ---
@@ -57,13 +54,13 @@ Từ 02/12 đến 10/12/2026, nhóm đã hoàn tất kiểm định nền tảng
 1. **Chưa huấn luyện LoRA M1 và Student M2:** Toàn bộ kết quả Round 1–2 là **logit guidance tại inference** trên tập development (`24 nhóm`, `200` điểm hiệu chuẩn), chưa phải full-AR LoRA adapter hay radioactivity M2.
 2. **Môi trường phần cứng:** Kết quả chạy trên `alt-t4-fp16` (T4 FP16/SDPA), chưa chạy đối chứng trên BF16/FlashAttention (L4/A100).
 3. **BitMark đối chứng (G2b) & G1 Replay:** G2b chưa chạy được trên T4 15 GB (cần L4/A100); G1 chưa có `P2-results.private.zip`.
-4. **Cổng `Crop TPR@1%FPR`:** Đạt `43.75%` trên bộ `200` scores clean (chưa đạt ngưỡng $\ge 50\%$ và độ giảm $\le 20$ điểm phần trăm ở mức 1% FPR dù `AUROC = 0.9171–0.9567`).
+4. **Cổng Crop ở ngưỡng hiệu chuẩn danh nghĩa 1%.** Trên development, TPR 43,75% dưới mục tiêu 50% và FPR đo được 4,17%. Bộ 200 điểm clean là đầu vào hiệu chuẩn.
 
 ---
 
 ## 5. Đề xuất xin Mentor chốt trong cuộc họp ngày 10/12/2026
 
-1. **Chốt chuyển cấu hình chính sang `F1` (Intra-only) trên 4 scale `[2, 6, 8, 12]`** (bỏ `F2` Spatial và bỏ `F3` mặc định) vì bằng chứng G4 R1–R2 chứng minh vượt trội trên cả 6 điều kiện và vượt cổng chất lượng CLIP ở `k=0.50`.
+1. **Chọn `F1 [2, 6, 8, 12]` ở `kappa=0.50` làm ứng viên development** cho đợt Reader/P3. Giữ kết quả G4 và cổng chất lượng CLIP có cỡ mẫu 12 cặp trong hồ sơ quyết định. [Kế hoạch hai máy 10–12/12](../docs/plan_20261210.md)
 2. **Thứ tự triển khai tiếp theo (đúng kỷ luật V3):**
    - **Bước 1 — Cải thiện phía Reader trước (không làm xấu ảnh):** Fit lại Hard/Soft Reader chính thức cho `F1 [2, 6, 8, 12]` (có thể thử trọng số tối ưu `ridge_covariance` / `RCAM-LW` hoặc đọc vùng trung tâm khi crop để đẩy `Crop TPR@1%` vượt `50–80%`).
    - **Bước 2 — Chạy P3 (Soft–Hard Bridge):** Kiểm tra tương quan soft→hard của `F1 [2, 6, 8, 12]` trên `bridge_val = 100`.

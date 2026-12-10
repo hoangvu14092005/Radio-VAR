@@ -1,6 +1,10 @@
 # Lịch sử và phiên bản tài liệu
 
-**Phiên bản tài liệu / documentation release 1.5.0 · 06/12/2026.** Release 1.0.0 là lần đầu có sổ phiên bản đồng bộ. Danh sách máy đọc được nằm trong [documentation_release.json](../manifests/documentation_release.json). Commit Git của release là định danh nội dung; không điền hash commit tự tham chiếu vào file.
+**Phiên bản tài liệu 1.5.2 · 10/12/2026.** Danh sách máy đọc được nằm trong [manifest](../manifests/documentation_release.json).
+
+## Release 1.5.2 · Kế hoạch hai máy và bằng chứng P2 Recovery
+
+Đưa phân công Minh/Vũ và lịch bàn giao 10–12/12 từ kế hoạch Word vào [kế hoạch hiện hành](plan_20261210.md). Bổ sung [báo cáo đối chiếu P2 Recovery](../reports/p2_recovery_20261210.md) từ gói riêng. Ghi tỷ lệ báo nhầm quan sát bên cạnh ngưỡng hiệu chuẩn danh nghĩa và giữ P3/P4/G6 ở trạng thái kế hoạch.
 
 ## Kế hoạch phục hồi P2 v1.2 — 07/12/2026
 
