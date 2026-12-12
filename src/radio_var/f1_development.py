@@ -211,12 +211,42 @@ def bridge(records, weights):
     }
 
 
+def load_bridge_handoff(directory, identity):
+    """Verify the frozen Hard Reader weights from the original F1 development run."""
+    source_identity = json.loads((directory / "identity.json").read_text(encoding="utf-8"))
+    source_campaign = hashlib.sha256(json.dumps(source_identity, sort_keys=True).encode()).hexdigest()
+    # Soft replay changed independently of the Hard-only fit and calibration.
+    # Require the recorded fit code and byte-identical inputs to that campaign.
+    if (
+        source_identity["code"] != "9869b7166f43b3ed06dba843dd47cae5ca45728f"
+        or source_identity["implementation"] != "754bd1325e71c7c9bb4bf5421b4a4482bc53e7055905799cbfe895485790ce64"
+        or any(source_identity[field] != identity[field] for field in ("config", "reader", "other", "ledgers"))
+    ):
+        raise ValueError("Handoff must use the original F1 fit and identical campaign inputs")
+    path = directory / "weights.json"
+    checksum = sha256(path)
+    thresholds = json.loads((directory / "thresholds.json").read_text(encoding="utf-8"))
+    model = json.loads(path.read_text(encoding="utf-8"))
+    if (
+        thresholds["weights_hash"] != checksum
+        or model["campaign"] != source_campaign
+        or model["scales"] != list(SCALES)
+        or np.shape(model["weights"]) != (len(SCALES),)
+        or not np.isfinite(model["weights"]).all()
+    ):
+        raise ValueError("Handoff weights disagree with the frozen F1 fit")
+    return model, checksum
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", choices=(*ROLES, "preflight", "score", "join"))
     parser.add_argument("spec", type=Path)
     parser.add_argument("out", type=Path)
+    parser.add_argument("--weights-handoff", type=Path, help="Original F1 campaign directory for join")
     args = parser.parse_args()
+    if args.weights_handoff and args.stage != "join":
+        parser.error("--weights-handoff is only supported by join")
     spec = json.loads(args.spec.read_text(encoding="utf-8-sig"))
     resolve = lambda p: (args.spec.parent / p).resolve()
     paths = {role: resolve(spec[role]) for role in ROLES}
@@ -286,16 +316,23 @@ def main():
         return [receipt(role, row)["values"] for row in splits[role]]
 
     if args.stage in ("score", "join"):
-        model = json.loads((out / "weights.json").read_text())
-        if model["campaign"] != token or model["scales"] != list(SCALES):
-            raise ValueError("Incompatible weights")
+        if args.weights_handoff:
+            model, checksum = load_bridge_handoff(args.weights_handoff, identity)
+        else:
+            model_path = out / "weights.json"
+            model = json.loads(model_path.read_text())
+            if model["campaign"] != token or model["scales"] != list(SCALES):
+                raise ValueError("Incompatible weights")
+            checksum = sha256(model_path)
         if args.stage == "join":
             if not all(r["passed"] for r in records("parity")):
                 raise ValueError("Parity failed")
             report = bridge(records("bridge_dev"), model["weights"])
+            if args.weights_handoff:
+                report.update(weights_campaign=model["campaign"], weights_sha256=checksum)
         else:
             lock = json.loads((out / "thresholds.json").read_text())
-            if lock["weights_hash"] != sha256(out / "weights.json"):
+            if lock["weights_hash"] != checksum:
                 raise ValueError("Weights changed after calibration")
             cal, dev = records("cal_clean"), records("eval_dev")
             report = {

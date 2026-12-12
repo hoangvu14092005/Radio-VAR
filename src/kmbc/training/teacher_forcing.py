@@ -5,6 +5,7 @@ import torch
 from torch.nn import functional as F
 
 from kmbc.adapters.infinity_codec import as_codec_bits, codec_to_prediction, prediction_to_codec
+from kmbc.training.prefix_replay import predict_cached_prefix
 from kmbc.utils.device import Blocked
 
 
@@ -65,6 +66,14 @@ def prepare(runtime, image, *, mode="teacher-forced", generated=None):
 
 
 def predict(runtime, text, prefix, *, guided: bool):
+    cfg = runtime.cfg
+    if (guided and getattr(cfg, "prefix", None) == "sampled-prefix"
+            and getattr(cfg, "experiment_tag", None) == "alt-t4-fp16"):
+        return predict_cached_prefix(runtime, text, prefix)
+    return predict_full_prefix(runtime, text, prefix, guided=guided)
+
+
+def predict_full_prefix(runtime, text, prefix, *, guided: bool):
     compact, lens, offsets, max_len = text
     if guided and runtime.cfg.cfg != 1:
         uncond = torch.cat([runtime.model.cfg_uncond[:n].to(compact) for n in lens])
