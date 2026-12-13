@@ -7,6 +7,7 @@
 | Nhu cầu | Tài liệu |
 |---|---|
 | Thực hiện kế hoạch Minh và Vũ ngày 10–12/12 | [Kế hoạch hai máy](plan_20261210.md), [bằng chứng P2 Recovery](../reports/p2_recovery_20261210.md) |
+| Đọc kết quả F1 development trên Colab T4 | [Báo cáo Parity và Bridge](../reports/vu_f1_bridge_20261212.md), [số liệu tổng hợp Reader, CLIP, Parity và Bridge](../reports/metrics/f1_development_20261213.json) |
 | Hiểu mục tiêu và tình trạng hiện tại | [README](../README.md), [Reader readiness](../reports/reader_readiness_20261205.md) |
 | Hiểu kiến trúc, key/Reader/loss baseline | [Architecture](architecture.md), [Mathematics](mathematics.md), [quyết định V3](research_decisions.md) |
 | Hiện thực RCAM-LW | [Đặc tả Reader v2](rcam_lw_reader_v2.md), [hướng dẫn R0–R5](rcam_lw_implementation_plan.md) |
