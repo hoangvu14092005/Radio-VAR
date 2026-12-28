@@ -1,0 +1,64 @@
+{
+  "teacher_m1": {
+    "name": "Infinity-2B",
+    "git_url": "https://github.com/FoundationVision/Infinity.git",
+    "git_commit": "9f9fcd1de7ead377ddf1106db1249a35f3a59143",
+    "resolution": 1024,
+    "canonical_checkpoint_subpath": "exp4_m1_unified_AB_v7_run4_phase2_refine/m1_unified_AB_step020.pt",
+    "key_A_seed": 20261220,
+    "key_B_seed": 99991220
+  },
+  "students_m2": {
+    "var256": {
+      "family": "Discrete Multi-Scale Visual Autoregressive (ImageNet-1K Class-Conditional)",
+      "git_url": "https://github.com/FoundationVision/VAR.git",
+      "git_commit": "78b95394fc5896192e3a003e4b295f8ea743c48f",
+      "hf_repo": "FoundationVision/var",
+      "vqvae_ckpt": "vae_ch160v4096z32.pth",
+      "gpt_ckpt_default": "var_d16.pth",
+      "gpt_depth_default": 16,
+      "resolution": 256,
+      "v_patch_nums": [1, 2, 3, 4, 5, 6, 8, 10, 13, 16]
+    },
+    "var512": {
+      "family": "Discrete Multi-Scale Visual Autoregressive 512px (ImageNet-1K Class-Conditional)",
+      "git_url": "https://github.com/FoundationVision/VAR.git",
+      "git_commit": "78b95394fc5896192e3a003e4b295f8ea743c48f",
+      "hf_repo": "FoundationVision/var",
+      "vqvae_ckpt": "vae_ch160v4096z32.pth",
+      "gpt_ckpt_default": "var_d36.pth",
+      "gpt_depth_default": 36,
+      "resolution": 512,
+      "v_patch_nums": [1, 2, 3, 4, 6, 9, 13, 18, 24, 32]
+    },
+    "janus1b": {
+      "family": "Discrete VQ-16x Autoregressive Multimodal (Text-to-Image, 24x24=576 tokens)",
+      "hf_repo": "deepseek-ai/Janus-Pro-1B",
+      "hf_revision": "960ab33191f61342a4c60ae74d8dc356a39fafcb",
+      "vendor_git_url": "https://github.com/deepseek-ai/Janus.git",
+      "vendor_git_commit": "1daa72fa409002d40931bd7b36a9280362469ead",
+      "resolution": 384,
+      "num_image_tokens": 576
+    },
+    "sana600m": {
+      "family": "Deep-Compression 32x Flow Matching (Text-to-Image)",
+      "hf_repo": "Efficient-Large-Model/Sana_600M_512px_diffusers",
+      "hf_revision": "83d7a190bfd1fd070570a793d2dab5c7a3231b9d",
+      "resolution": 512
+    },
+    "sd21": {
+      "family": "Latent Diffusion UNet (Text-to-Image)",
+      "hf_repo": "Manojb/stable-diffusion-2-1-base",
+      "hf_revision": "0094d483a120f3f33dafbd187ea4aa60d10de75c",
+      "fallback_hf_repo": "sd2-community/stable-diffusion-2-1",
+      "resolution": 512,
+      "files_sha256": {
+        "model_index.json": "518553e098fdaa4153d9a92139e344e44f53bb329c22f38329323099c4f1bad2",
+        "scheduler/scheduler_config.json": "11ac5627d7df0fa344b875c4b5722b1767a8a2aa1684c2cf8b4d614300127234",
+        "text_encoder/model.safetensors": "cce6febb0b6d876ee5eb24af35e27e764eb4f9b1d0b7c026c8c3333d4cfc916c",
+        "unet/diffusion_pytorch_model.safetensors": "6dfae3e5f7d459b50f4b0850ead945972c75bb0e1897628933e169eb43974214",
+        "vae/diffusion_pytorch_model.safetensors": "a1d993488569e928462932c8c38a0760b874d166399b14414135bd9c42df5815"
+      }
+    }
+  }
+}

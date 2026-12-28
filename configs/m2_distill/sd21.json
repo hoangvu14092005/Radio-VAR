@@ -1,0 +1,18 @@
+{
+  "student": "sd21",
+  "suite": "coco_disjoint",
+  "hf_repo": "Manojb/stable-diffusion-2-1-base",
+  "hf_revision": "0094d483a120f3f33dafbd187ea4aa60d10de75c",
+  "resolution": 512,
+  "seed": 0,
+  "lora_rank": 8,
+  "lora_alpha": 8,
+  "batch_size": 4,
+  "lr": 1.0e-4,
+  "warmup_steps": 100,
+  "max_steps": 10000,
+  "milestones": [5000, 10000],
+  "save_every": 1000,
+  "gen_batch_size": 4,
+  "aggregate_sizes": [1, 16, 32, 64, 128, 256, 512]
+}

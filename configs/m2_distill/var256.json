@@ -1,0 +1,21 @@
+{
+  "student": "var256",
+  "suite": "imagenet1k",
+  "depth": 16,
+  "resolution": 256,
+  "v_patch_nums": [1, 2, 3, 4, 5, 6, 8, 10, 13, 16],
+  "seed": 0,
+  "lora_rank": 8,
+  "lora_alpha": 16.0,
+  "batch_size": 8,
+  "lr": 1.0e-4,
+  "warmup_steps": 100,
+  "max_steps": 2500,
+  "milestones": [1250, 2500],
+  "save_every": 500,
+  "cond_drop_rate": 0.1,
+  "label_smoothing": 0.0,
+  "cfg_infer": 4.0,
+  "gen_batch_size": 8,
+  "aggregate_sizes": [1, 16, 32, 64, 128, 256, 512]
+}

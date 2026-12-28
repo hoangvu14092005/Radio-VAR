@@ -1,0 +1,18 @@
+{
+  "student": "janus1b",
+  "suite": "coco_disjoint",
+  "resolution": 384,
+  "num_image_tokens": 576,
+  "seed": 0,
+  "lora_rank": 4,
+  "lora_alpha": 4,
+  "batch_size": 4,
+  "lr": 1.0e-4,
+  "warmup_steps": 100,
+  "max_steps": 12500,
+  "milestones": [6250, 12500],
+  "save_every": 1250,
+  "cfg_infer": 5.0,
+  "gen_batch_size": 8,
+  "aggregate_sizes": [1, 16, 32, 64, 128, 256, 512]
+}
